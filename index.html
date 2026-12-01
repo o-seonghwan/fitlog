@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://generativelanguage.googleapis.com; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://generativelanguage.googleapis.com https://fitlog-proxy.dhtjdghks9.workers.dev; form-action 'none'; base-uri 'none'">
 <title>FitLog · 운동 기록 및 분석</title>
 <style>
 :root{
@@ -536,16 +536,21 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       </div>
       <div class="card mt" id="ai-card">
         <div class="card-h" style="flex-wrap:wrap"><h2>AI 기능 <span class="faint" style="font-weight:600">(Gemini · 선택)</span></h2><span class="hint" id="ai-state"></span></div>
+        <div class="seg" role="radiogroup" aria-label="AI 연결 방식" id="ai-mode-seg" style="margin-bottom:12px">
+          <label><input type="radio" name="ai-mode" value="proxy"><span>공용 서버 (접속 코드)</span></label>
+          <label><input type="radio" name="ai-mode" value="key"><span>내 API 키</span></label>
+        </div>
         <form class="ai-form" id="ai-form" novalidate autocomplete="off">
-          <div class="field"><label for="ai-key">Gemini API 키</label><input class="input" id="ai-key" type="password" autocomplete="off" spellcheck="false" maxlength="400"></div>
-          <div class="field"><label for="ai-model">모델</label><input class="input" id="ai-model" maxlength="60" spellcheck="false" placeholder="gemini-3.6-flash"></div>
-          <div class="ai-btns"><button class="btn primary" type="submit">저장·연결 확인</button><button class="btn ghost" type="button" id="ai-clear">키 삭제</button></div>
+          <div class="field" data-ai-mode="proxy"><label for="ai-code">접속 코드</label><input class="input" id="ai-code" type="password" autocomplete="off" spellcheck="false" maxlength="200"></div>
+          <div class="field" data-ai-mode="key"><label for="ai-key">Gemini API 키</label><input class="input" id="ai-key" type="password" autocomplete="off" spellcheck="false" maxlength="400"></div>
+          <div class="field" data-ai-mode="key"><label for="ai-model">모델</label><input class="input" id="ai-model" maxlength="60" spellcheck="false" placeholder="gemini-3.6-flash"></div>
+          <div class="ai-btns"><button class="btn primary" type="submit">저장·연결 확인</button><button class="btn ghost" type="button" id="ai-clear">삭제</button></div>
         </form>
         <div class="prefs mt">
           <label class="toggle"><input type="checkbox" id="ai-photo"><span>기구 사진으로 운동명·부위 추천<small>내 운동에서 "AI 추천" 버튼을 누를 때만 그 사진 1장을 Google로 보냅니다</small></span></label>
           <label class="toggle"><input type="checkbox" id="ai-summary"><span>AI 기간 요약<small>분석 화면에서 버튼을 누를 때만 기간 통계 숫자를 보냅니다(운동명·메모·사진 제외)</small></span></label>
         </div>
-        <div class="notice mt"><span data-icon="info"></span><span>AI 기능은 켜고 버튼을 누를 때만 인터넷으로 Google Gemini에 데이터를 보냅니다. 키를 넣지 않으면 앱은 지금처럼 오프라인으로 동작합니다.<br>API 키는 <b>이 브라우저에 암호화 없이</b> 저장되고 JSON 백업에는 들어가지 않습니다. 공용 PC에서는 넣지 마세요(전체 초기화·키 삭제로 지울 수 있음). 무료 사용분으로 보낸 내용은 Google이 검토하거나 서비스 개선에 쓸 수 있으니 민감한 정보가 담긴 사진은 보내지 마세요. AI 결과는 틀릴 수 있고 의학적 판단이 아닙니다.</span></div>
+        <div class="notice mt"><span data-icon="info"></span><span>AI 기능은 켜고 버튼을 누를 때만 인터넷으로 Google Gemini에 데이터를 보냅니다. 설정하지 않으면 앱은 지금처럼 오프라인으로 동작합니다.<br><b>공용 서버</b>는 운영자의 중계 서버(Cloudflare)를 거쳐 Gemini로 보내며, 중계 서버는 보낸 내용을 저장하지 않습니다. 접속 코드는 운영자에게 받으세요. 하루 사용 횟수가 정해져 있습니다.<br>접속 코드와 API 키는 <b>이 브라우저에 암호화 없이</b> 저장되고 JSON 백업에는 들어가지 않습니다. 공용 PC에서는 넣지 마세요(전체 초기화·삭제로 지울 수 있음). 무료 사용분으로 보낸 내용은 Google이 검토하거나 서비스 개선에 쓸 수 있으니 민감한 정보가 담긴 사진은 보내지 마세요. AI 결과는 틀릴 수 있고 의학적 판단이 아닙니다.</span></div>
       </div>
     </section>
 
@@ -2277,23 +2282,30 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
   var KEY_AI = 'fitlog.ai.v1';
   var AI_DEFAULT_MODEL = 'gemini-3.6-flash';
   var AI_HOST = 'https://generativelanguage.googleapis.com/v1beta/';
+  // 공용 중계 서버 주소 (Cloudflare Worker 배포 후 입력, CSP connect-src에도 같은 주소를 추가)
+  var AI_PROXY_URL = 'https://fitlog-proxy.dhtjdghks9.workers.dev';
   var AI = {
-    key: '', model: AI_DEFAULT_MODEL, photo: false, summary: false,
+    key: '', model: AI_DEFAULT_MODEL, photo: false, summary: false, mode: 'key', code: '', consent: false,
     load: function () {
       this.key = ''; this.model = AI_DEFAULT_MODEL; this.photo = false; this.summary = false;
+      this.mode = AI_PROXY_URL ? 'proxy' : 'key'; this.code = ''; this.consent = false;
       try {
         var d = JSON.parse(window.localStorage.getItem(KEY_AI) || 'null');
         if (!d || typeof d !== 'object') return;
         this.key = aiValidKey(d.key) ? d.key : '';
         this.model = aiValidModel(d.model) ? d.model : AI_DEFAULT_MODEL;
         this.photo = d.photo === true; this.summary = d.summary === true;
+        if (AI_PROXY_URL && (d.mode === 'proxy' || d.mode === 'key')) this.mode = d.mode;
+        this.code = typeof d.code === 'string' && d.code.length <= 200 ? d.code : '';
+        this.consent = d.consent === true;
       } catch (err) { /* 설정이 없거나 손상되면 꺼진 상태 */ }
     },
     save: function () {
-      try { window.localStorage.setItem(KEY_AI, JSON.stringify({ key: this.key, model: this.model, photo: this.photo, summary: this.summary })); return true; }
+      try { window.localStorage.setItem(KEY_AI, JSON.stringify({ key: this.key, model: this.model, photo: this.photo, summary: this.summary, mode: this.mode, code: this.code, consent: this.consent })); return true; }
       catch (err) { return false; }
     },
-    ready: function (feature) { return !!this.key && this[feature] === true; }
+    hasCred: function () { return this.mode === 'proxy' ? !!(AI_PROXY_URL && this.code) : !!this.key; },
+    ready: function (feature) { return this.hasCred() && this[feature] === true; }
   };
   // 예전 "AIza..." 키와 새 "AQ...." 키(마침표 포함) 모두 허용: 공백·따옴표 없는 보이는 ASCII 문자
   function aiValidKey(k) { return typeof k === 'string' && /^[A-Za-z0-9._~+\/=\-]{20,300}$/.test(k); }
@@ -2329,6 +2341,51 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
         throw navigator.onLine === false ? '인터넷에 연결되어 있지 않습니다. AI 기능은 인터넷이 필요합니다.' : 'Gemini 서버에 연결하지 못했습니다.';
       });
   }
+  var PROXY_ERR = {
+    code: '접속 코드가 올바르지 않습니다. 운영자에게 받은 코드를 다시 확인하세요.',
+    origin: '이 주소에서는 공용 서버를 쓸 수 없습니다.',
+    config: '공용 서버 설정이 아직 끝나지 않았습니다. 운영자에게 알려 주세요.',
+    limit_ip: '오늘 이 네트워크에서 쓸 수 있는 AI 사용 횟수를 다 썼습니다. 내일(오전 9시 이후) 다시 시도하세요.',
+    limit_total: '오늘 공용 서버의 전체 AI 사용 횟수를 다 썼습니다. 내일(오전 9시 이후) 다시 시도하세요.',
+    gemini_limit: 'Gemini 사용 한도를 넘었습니다. 잠시 후 다시 시도하세요.',
+    gemini_key: '공용 서버의 Gemini 키에 문제가 있습니다. 운영자에게 알려 주세요.',
+    gemini_model: '공용 서버의 모델 설정이 올바르지 않습니다. 운영자에게 알려 주세요.',
+    bad_image: '사진 형식을 처리할 수 없습니다.', too_large: '사진이 너무 큽니다.', bad_stats: '요약할 통계를 만들지 못했습니다.',
+    timeout: '응답이 너무 늦어 취소했습니다. 잠시 후 다시 시도하세요.', blocked: 'Gemini 안전 정책으로 응답이 차단되었습니다.',
+    empty: 'Gemini 응답이 비어 있습니다.', bad_output: 'Gemini 응답 형식을 읽지 못했습니다. 다시 시도해 주세요.'
+  };
+  function aiProxy(path, body) {
+    var ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { ctl.abort(); }, 50000) : null;
+    var headers = { 'X-FitLog-Code': AI.code };
+    if (body) headers['Content-Type'] = 'application/json';
+    return fetch(AI_PROXY_URL + path, { method: body ? 'POST' : 'GET', headers: headers, body: body ? JSON.stringify(body) : undefined,
+      signal: ctl ? ctl.signal : undefined, credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer' })
+      .then(function (res) {
+        clearTimeout(timer);
+        return res.json().catch(function () { return {}; }).then(function (j) {
+          if (res.ok) return j;
+          var k = j && j.error === 'limit' ? 'limit_' + (j.scope === 'ip' ? 'ip' : 'total') : (j && j.error);
+          throw PROXY_ERR[k] || ('AI 서버 요청에 실패했습니다(' + res.status + ').');
+        });
+      }, function (err) {
+        clearTimeout(timer);
+        if (err && err.name === 'AbortError') throw PROXY_ERR.timeout;
+        throw navigator.onLine === false ? '인터넷에 연결되어 있지 않습니다. AI 기능은 인터넷이 필요합니다.' : 'AI 공용 서버에 연결하지 못했습니다.';
+      });
+  }
+  // 공용 서버로 처음 보낼 때 한 번 동의를 받음 (다른 사람의 기록이 운영자 서버를 거치므로)
+  function aiConsent() {
+    if (AI.mode !== 'proxy' || AI.consent) return Promise.resolve(true);
+    return modal('AI 기능 이용 동의',
+      'AI 버튼을 누를 때마다 아래 내용이 운영자의 중계 서버(Cloudflare)를 거쳐 Google Gemini로 전송됩니다.\n' +
+      '· 기구 사진 추천: 선택한 사진 1장(작게 줄인 것)\n· AI 기간 요약: 기간의 운동·몸 기록 통계 숫자(운동명·메모·사진 제외)\n\n' +
+      '중계 서버는 보낸 내용을 저장하지 않습니다. Google은 무료 사용분으로 받은 내용을 검토하거나 서비스 개선에 쓸 수 있으니 민감한 정보가 담긴 사진은 보내지 마세요. AI 결과는 틀릴 수 있으며 의학적 판단이 아닙니다.\n' +
+      '동의하지 않아도 AI 외 기능은 모두 쓸 수 있습니다. 만 14세 미만은 보호자의 동의가 필요합니다.', [
+        { label: '동의하지 않음', value: false }, { label: '동의하고 계속', value: true, kind: 'primary' }
+      ]).then(function (yes) { if (yes) { AI.consent = true; AI.save(); } return !!yes; });
+  }
+
   // JSON 형식으로만 답하도록 요청하고 결과를 파싱
   function aiGenerate(parts, schema) {
     return aiFetch('models/' + encodeURIComponent(AI.model) + ':generateContent', {
@@ -2345,17 +2402,34 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
 
   // 설정 카드 (대시보드)
   function renderAiCard() {
-    var st = $('#ai-state'), keyIn = $('#ai-key');
+    var st = $('#ai-state'), keyIn = $('#ai-key'), codeIn = $('#ai-code');
+    $('#ai-mode-seg').hidden = !AI_PROXY_URL;
+    $all('input[name="ai-mode"]').forEach(function (r) { r.checked = r.value === AI.mode; });
+    $all('[data-ai-mode]').forEach(function (el) { el.hidden = el.getAttribute('data-ai-mode') !== AI.mode; });
+    codeIn.value = '';
+    codeIn.placeholder = AI.code ? '저장됨 · 바꾸려면 새 코드 입력' : '운영자에게 받은 접속 코드';
     keyIn.value = '';
     keyIn.placeholder = AI.key ? '저장됨 (끝자리 ' + AI.key.slice(-4) + ') · 바꾸려면 새 키 입력' : 'Google AI Studio에서 받은 키';
     $('#ai-model').value = AI.model;
     $('#ai-photo').checked = AI.photo; $('#ai-summary').checked = AI.summary;
-    $('#ai-clear').hidden = !AI.key;
-    st.textContent = AI.key ? '키 저장됨' : '꺼짐';
-    st.className = 'hint' + (AI.key ? ' ai-on' : '');
+    $('#ai-clear').hidden = !(AI.key || AI.code);
+    st.textContent = AI.hasCred() ? (AI.mode === 'proxy' ? '접속 코드 저장됨' : '키 저장됨') : '꺼짐';
+    st.className = 'hint' + (AI.hasCred() ? ' ai-on' : '');
   }
   function aiSaveSettings(e) {
     e.preventDefault();
+    if (AI.mode === 'proxy') {
+      var c = $('#ai-code').value.trim();
+      if (!c && !AI.code) { toast('접속 코드를 입력하세요.', 'error'); return; }
+      if (c) { AI.code = c; if (!AI.save()) { toast('설정을 저장하지 못했습니다.', 'error'); return; } }
+      renderAiCard();
+      $('#ai-state').textContent = '연결 확인 중…';
+      aiProxy('/health').then(function (j) {
+        $('#ai-state').textContent = '연결됨 · 공용 서버';
+        toast('공용 서버 연결을 확인했습니다' + (j && j.limits && j.limits.enabled ? '(하루 ' + j.limits.perIp + '회까지)' : '') + '. 사용할 기능을 켜 주세요.');
+      }, function (msg) { $('#ai-state').textContent = '연결 실패'; toast(String(msg), 'error'); });
+      return;
+    }
     var k = aiCleanKey($('#ai-key').value), m = $('#ai-model').value.trim() || AI_DEFAULT_MODEL;
     if (k && !aiValidKey(k)) { toast('API 키에 쓸 수 없는 문자가 있거나 길이가 맞지 않습니다(' + k.length + '자). AI Studio에서 키를 다시 복사해 붙여 넣으세요.', 'error'); return; }
     if (!k && !AI.key) { toast('API 키를 입력하세요.', 'error'); return; }
@@ -2372,12 +2446,12 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     }, function (msg) { $('#ai-state').textContent = '연결 실패'; toast(String(msg), 'error'); });
   }
   function aiClear() {
-    modal('API 키 삭제', '이 브라우저에 저장된 Gemini API 키와 AI 기능 설정을 지웁니다.', [
+    modal('AI 설정 삭제', '이 브라우저에 저장된 접속 코드·Gemini API 키와 AI 기능 설정을 지웁니다.', [
       { label: '취소', value: false }, { label: '삭제', value: true, kind: 'danger' }
     ]).then(function (yes) {
       if (!yes) return;
       try { window.localStorage.removeItem(KEY_AI); } catch (err) { /* 무시 */ }
-      AI.load(); aiSumCache = Object.create(null); renderAiCard(); toast('API 키를 삭제했습니다.');
+      AI.load(); aiSumCache = Object.create(null); renderAiCard(); toast('AI 설정을 삭제했습니다.');
     });
   }
 
@@ -2385,7 +2459,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
   var aiPhotoBusy = false;
   function aiPhotoSuggest() {
     if (!libEd || !libEd.photo || aiPhotoBusy) return;
-    if (!AI.ready('photo')) { toast('대시보드의 AI 기능에서 키를 넣고 "기구 사진 추천"을 켜 주세요.', 'error'); return; }
+    if (!AI.ready('photo')) { toast('대시보드의 AI 기능에서 접속 코드나 키를 넣고 "기구 사진 추천"을 켜 주세요.', 'error'); return; }
     var m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(libEd.photo);
     if (!m) return;
     var out = $('#lib-ai-out'), btn = $('#lib-ai-btn');
@@ -2394,7 +2468,9 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     var prompt = '사진은 헬스장 운동 기구 또는 운동 장면입니다. 이 기구로 하는 대표 운동의 이름을 한국 헬스장에서 흔히 쓰는 한국어로 추천하세요(예: 랫풀다운, 레그프레스, 체스트 프레스, 트레드밀). ' +
       'type은 strength(근력)·cardio(유산소)·stretching(스트레칭)·other 중 하나, bodyPart는 주로 쓰는 부위 하나를 고르세요. ' +
       '확실하지 않으면 confidence를 low로 하고 note에 이유를 짧게 쓰세요. 사진 속 사람의 얼굴·신체 특징·개인정보는 언급하지 마세요. 건강·의학적 조언은 하지 마세요.';
-    aiGenerate([{ text: prompt }, { inlineData: { mimeType: m[1], data: m[2] } }], {
+    aiConsent().then(function (ok) {
+      if (!ok) throw '동의하지 않아 사진을 보내지 않았습니다.';
+      return AI.mode === 'proxy' ? aiProxy('/photo', { mimeType: m[1], data: m[2] }) : aiGenerate([{ text: prompt }, { inlineData: { mimeType: m[1], data: m[2] } }], {
       type: 'OBJECT',
       properties: {
         name: { type: 'STRING' },
@@ -2404,7 +2480,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
         note: { type: 'STRING' }
       },
       required: ['name', 'type', 'bodyPart', 'confidence']
-    }).then(function (r) {
+    }); }).then(function (r) {
       var sug = { name: aiStr(r && r.name, 40), type: TYPE_KEYS.indexOf(r && r.type) >= 0 ? r.type : 'strength',
         bodyPart: BODY_PARTS.indexOf(r && r.bodyPart) >= 0 ? r.bodyPart : '', conf: { high: '높음', medium: '보통', low: '낮음' }[r && r.confidence] || '알 수 없음', note: aiStr(r && r.note, 120) };
       if (!sug.name) throw '사진에서 운동 기구를 알아보지 못했습니다.';
@@ -2453,13 +2529,13 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
   }
   function aiSummaryHtml(rg, len, cur, prev) {
     var head = '<div class="card mt" id="ai-sum-card"><div class="card-h" style="flex-wrap:wrap"><h2>AI 기간 요약 <span class="ai-badge">Gemini</span></h2><span class="hint">선택 기능 · AI 생성</span></div>';
-    if (!AI.ready('summary')) return head + '<p class="faint" style="margin:0;font-size:13.5px">대시보드 아래 <b>AI 기능</b>에서 Gemini API 키를 저장하고 "AI 기간 요약"을 켜면 사용할 수 있습니다. 켜지 않으면 아무 데이터도 보내지 않습니다.</p></div>';
+    if (!AI.ready('summary')) return head + '<p class="faint" style="margin:0;font-size:13.5px">대시보드 아래 <b>AI 기능</b>에서 접속 코드(또는 Gemini API 키)를 저장하고 "AI 기간 요약"을 켜면 사용할 수 있습니다. 켜지 않으면 아무 데이터도 보내지 않습니다.</p></div>';
     var payload = aiSummaryPayload(rg, len, cur, prev), cached = aiSumCache[aiSumKey(rg)];
     var html = head;
     if (cached) {
       html += '<div class="ai-box"><p style="margin:0;line-height:1.75">' + esc(cached.summary) + '</p>' +
         (cached.points.length ? '<ul class="ai-points">' + cached.points.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
-    } else html += '<p class="muted" style="margin:0 0 4px;font-size:14px">버튼을 누르면 아래 통계 숫자만 Google Gemini로 보내 요약을 받습니다. 운동명·메모·사진은 보내지 않습니다.</p>';
+    } else html += '<p class="muted" style="margin:0 0 4px;font-size:14px">버튼을 누르면 아래 통계 숫자만 Google Gemini로(공용 서버 사용 시 중계 서버를 거쳐) 보내 요약을 받습니다. 운동명·메모·사진은 보내지 않습니다.</p>';
     html += '<div class="row mt" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm primary" type="button" id="ai-sum-btn"' + (cur.count || Body.items.length ? '' : ' disabled') + '>' + (cached ? '다시 요약' : 'AI 요약 만들기') + '</button></div>' +
       '<div class="err mt" id="ai-sum-err" role="alert"></div>' +
       '<details class="mt ai-payload"><summary>보내는 내용 보기</summary><pre>' + esc(JSON.stringify(payload, null, 2)) + '</pre></details>' +
@@ -2479,11 +2555,13 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       '4) 체중·체지방 변화는 좋다/나쁘다로 평가하지 말고 중립적으로 서술하세요.\n' +
       '5) 차분한 존댓말로, 과장이나 칭찬을 남발하지 마세요.\n' +
       '6) summary는 3~5문장, points는 기록에서 눈에 띄는 사실 최대 3개(각 한 문장).\n\n통계:\n' + JSON.stringify(payload);
-    aiGenerate([{ text: prompt }], {
+    aiConsent().then(function (ok) {
+      if (!ok) throw '동의하지 않아 통계를 보내지 않았습니다.';
+      return AI.mode === 'proxy' ? aiProxy('/summary', { stats: payload }) : aiGenerate([{ text: prompt }], {
       type: 'OBJECT',
       properties: { summary: { type: 'STRING' }, points: { type: 'ARRAY', items: { type: 'STRING' } } },
       required: ['summary']
-    }).then(function (r) {
+    }); }).then(function (r) {
       var res = { summary: aiStr(r && r.summary, 900), points: (Array.isArray(r && r.points) ? r.points : []).slice(0, 3).map(function (p) { return aiStr(p, 200); }).filter(Boolean) };
       if (!res.summary) throw 'Gemini가 요약을 만들지 못했습니다.';
       aiSumCache[key] = res;
@@ -2499,9 +2577,16 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     AI.load();
     $('#ai-form').addEventListener('submit', aiSaveSettings);
     $('#ai-clear').addEventListener('click', aiClear);
+    $all('input[name="ai-mode"]').forEach(function (r) {
+      r.addEventListener('change', function () {
+        if (!AI_PROXY_URL) return;
+        AI.mode = this.value; AI.save(); aiSumCache = Object.create(null);
+        renderAiCard(); if (libEd) libRenderPhoto();
+      });
+    });
     ['photo', 'summary'].forEach(function (f) {
       $('#ai-' + f).addEventListener('change', function () {
-        if (this.checked && !AI.key) { this.checked = false; toast('먼저 Gemini API 키를 저장하세요.', 'error'); return; }
+        if (this.checked && !AI.hasCred()) { this.checked = false; toast(AI.mode === 'proxy' ? '먼저 접속 코드를 저장하세요.' : '먼저 Gemini API 키를 저장하세요.', 'error'); return; }
         AI[f] = this.checked;
         if (!AI.save()) toast('설정을 저장하지 못했습니다.', 'error');
         if (libEd) libRenderPhoto();
