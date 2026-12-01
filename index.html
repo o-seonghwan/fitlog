@@ -296,6 +296,10 @@ input[type="date"].input::-webkit-datetime-edit{padding:0}
 .wo-nums{display:flex;gap:24px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
 .wo-nums b{display:block;font-size:20px;color:var(--text);font-variant-numeric:tabular-nums}
 .wo-sum .acts{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.wo-sum.paused{border-color:rgba(251,191,36,.55)}
+.wo-sum.paused .clock{color:var(--warn)}
+.pause-note{margin-top:10px;font-size:13px;color:var(--warn);font-weight:600}
+.rest.hold .arc{stroke:var(--warn)}
 .rest{display:flex;align-items:center;gap:20px}
 .rest-ring{position:relative;width:132px;height:132px;flex:none}
 .rest-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
@@ -3637,7 +3641,15 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
   function sanitizeSession(s) {
     if (!s || typeof s !== 'object' || !posNum(s.startedAt)) return null;
     var out = { startedAt: Number(s.startedAt), date: isValidISO(s.date) ? s.date : toISO(new Date(Number(s.startedAt))), ex: [], rest: null,
-      cur: typeof s.cur === 'string' ? s.cur.slice(0, 80) : null, endedAt: posNum(s.endedAt) };
+      cur: typeof s.cur === 'string' ? s.cur.slice(0, 80) : null, endedAt: posNum(s.endedAt), pauses: [], restHold: null };
+    // 일시정지 구간 [시작, 끝]. 끝이 null이면 지금 멈춰 있음(마지막 구간만)
+    (Array.isArray(s.pauses) ? s.pauses : []).slice(-100).forEach(function (p, i, arr) {
+      if (!p || !posNum(p.a)) return;
+      var b = posNum(p.b); if (!b && i !== arr.length - 1) return;
+      out.pauses.push({ a: Number(p.a), b: b && b >= p.a ? b : null });
+    });
+    var h = s.restHold;
+    if (h && typeof h === 'object' && posNum(h.left) && posNum(h.total)) out.restHold = { left: Math.min(1200000, Number(h.left)), total: Math.min(1200, Number(h.total)), label: typeof h.label === 'string' ? h.label.slice(0, 80) : '' };
     (Array.isArray(s.ex) ? s.ex : []).slice(0, MAX_EX).forEach(function (e) {
       if (!e || typeof e !== 'object') return;
       var name = cleanName(e.name).slice(0, 40);
@@ -3649,6 +3661,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
         var done = st.done === true;
         x.sets.push({ w: shortStr(st.w), r: shortStr(st.r), done: done, at: done ? (posNum(st.at) || out.startedAt) : null });
       });
+      if (e.resumeRun === true) x.resumeRun = true;
       out.ex.push(x);
     });
     var r = s.rest;
@@ -3705,9 +3718,35 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     }
   }
 
+  // 일시정지: 멈춘 동안의 시간은 운동 시간·운동별 시간에서 뺌
+  function woPaused(s) { s = s || WO.session; return !!(s && s.pauses && s.pauses.length && s.pauses[s.pauses.length - 1].b == null); }
+  function pausedBetween(s, a, b) {
+    var t = 0, now = Date.now();
+    (s.pauses || []).forEach(function (p) { var pa = Math.max(a, p.a), pb = Math.min(b, p.b == null ? now : p.b); if (pb > pa) t += pb - pa; });
+    return t;
+  }
+  function woElapsed(s, end) { end = end || (woPaused(s) ? s.pauses[s.pauses.length - 1].a : Date.now()); return Math.max(0, end - s.startedAt - pausedBetween(s, s.startedAt, end)); }
+  function pauseSession() {
+    var s = WO.session; if (!s || woPaused(s)) return;
+    var now = Date.now();
+    s.ex.forEach(function (x) { if (x.runAt) { x.accMs += now - x.runAt; x.runAt = null; x.resumeRun = true; } });
+    if (s.rest && !s.rest.fired && s.rest.endAt > now) s.restHold = { left: s.rest.endAt - now, total: s.rest.total, label: s.rest.label };
+    s.rest = null; clearTimeout(woRestTimeout);
+    s.pauses.push({ a: now, b: null });
+    woSave();
+  }
+  function resumeSession() {
+    var s = WO.session; if (!s || !woPaused(s)) return;
+    var now = Date.now();
+    s.pauses[s.pauses.length - 1].b = now;
+    s.ex.forEach(function (x) { if (x.resumeRun) { x.runAt = now; delete x.resumeRun; } });
+    if (s.restHold) { s.rest = { endAt: now + s.restHold.left, total: s.restHold.total, label: s.restHold.label, fired: false }; s.restHold = null; scheduleRest(); }
+    woSave();
+  }
   // 휴식 타이머 (종료 시각을 저장해 백그라운드·새로고침 후에도 남은 시간을 정확히 계산)
   function restState() {
     var r = WO.session && WO.session.rest, now = Date.now();
+    if (woPaused()) { var hd = WO.session.restHold; return { st: 'hold', text: hd ? clock(hd.left, true) : '–', frac: hd ? Math.min(1, hd.left / (hd.total * 1000)) : 0, sub: '운동 일시정지 중 · 다시 시작하면 이어서 셉니다' }; }
     if (!r) return { st: 'idle', text: clock(WO.prefs.restSec * 1000), frac: 1, sub: WO.prefs.autoRest ? '세트를 완료하면 자동으로 시작됩니다' : '휴식 시작을 누르면 시작됩니다' };
     var left = r.endAt - now;
     if (left > 0) return { st: 'run', text: clock(left, true), frac: Math.min(1, left / (r.total * 1000)), sub: (r.label ? r.label + ' · ' : '') + '휴식 중' };
@@ -3757,7 +3796,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       if (left <= 0) restEnd();
     }
     if (currentView() === 'workout' && !WO.review) {
-      var el = $('#wo-elapsed'); if (el) el.textContent = clock(now - s.startedAt);
+      var el = $('#wo-elapsed'); if (el) el.textContent = clock(woElapsed(s));
       var st = restState();
       if (st.st !== woRestSt) renderRest(); else if ($('#wo-rest-t')) updateRest(st);
       $all('[data-timer]').forEach(function (t) {
@@ -3775,7 +3814,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     if (!show) return;
     var st = restState();
     bar.classList.toggle('over', st.st === 'over');
-    $('#live-elapsed').textContent = WO.review ? '마무리 중' : clock(Date.now() - s.startedAt);
+    $('#live-elapsed').textContent = WO.review ? '마무리 중' : woPaused(s) ? '일시정지 · ' + clock(woElapsed(s)) : clock(woElapsed(s));
     $('#live-rest').textContent = st.st === 'run' ? '· 휴식 ' + st.text : st.st === 'over' ? '· 휴식 끝 ' + st.text : '';
   }
 
@@ -3932,11 +3971,15 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     s.ex.forEach(function (x) { x.sets.forEach(function (st) { if (st.done && st.at) ev.push({ at: st.at, id: x.id }); }); });
     ev.sort(function (a, b) { return a.at - b.at; });
     var prev = s.startedAt, out = Object.create(null);
-    ev.forEach(function (e) { out[e.id] = (out[e.id] || 0) + Math.max(0, e.at - prev); prev = Math.max(prev, e.at); });
+    ev.forEach(function (e) { out[e.id] = (out[e.id] || 0) + Math.max(0, e.at - prev - pausedBetween(s, prev, e.at)); prev = Math.max(prev, e.at); });
     return out;
   }
   function enterReview() {
-    var s = WO.session, now = Date.now();
+    var s = WO.session, now = Date.now(), endAt = now;
+    if (woPaused(s)) {   // 멈춘 채 끝내면 멈춘 시각을 운동 끝으로 봄
+      var lp = s.pauses[s.pauses.length - 1]; endAt = lp.a; lp.b = now;
+      s.ex.forEach(function (x) { delete x.resumeRun; }); s.restHold = null;
+    }
     s.ex.forEach(function (x) { if (x.runAt) { x.accMs += now - x.runAt; x.runAt = null; } });
     var est = estimateMs(s);
     s.ex.forEach(function (x) {
@@ -3946,7 +3989,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       x.minAuto = true;
     });
     s.rest = null; clearTimeout(woRestTimeout);
-    s.endedAt = now;
+    s.endedAt = endAt;
     WO.review = true;
     woSave();
   }
@@ -4050,7 +4093,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     });
     var setsN = items.reduce(function (a, i) { return a + i.sets.length; }, 0);
     var vol = items.reduce(function (a, i) { return a + i.vol; }, 0);
-    return { date: s.date, startedAt: s.startedAt, endedAt: end, totalMin: Math.max(1, Math.round((end - s.startedAt) / 60000)),
+    return { date: s.date, startedAt: s.startedAt, endedAt: end, totalMin: Math.max(1, Math.round(woElapsed(s, end) / 60000)),
       items: items, sets: setsN, vol: vol, parts: parts, types: types };
   }
   function hm(t) { var d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
@@ -4158,9 +4201,12 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
   function woSumHtml(s) {
     var sets = 0, vol = 0;
     s.ex.forEach(function (x) { x.sets.forEach(function (st) { if (st.done) { sets++; vol += setVol(st); } }); });
-    return '<div class="card wo-sum"><div class="lbl">운동 시간 · ' + esc(fullDate(s.date)) + '</div><div class="clock" id="wo-elapsed" role="timer">' + clock(Date.now() - s.startedAt) + '</div>' +
+    var pz = woPaused(s);
+    return '<div class="card wo-sum' + (pz ? ' paused' : '') + '"><div class="lbl">운동 시간 · ' + esc(fullDate(s.date)) + (pz ? ' · 일시정지됨' : '') + '</div><div class="clock" id="wo-elapsed" role="timer">' + clock(woElapsed(s)) + '</div>' +
       '<div class="wo-nums"><div>운동<b>' + s.ex.length + '개</b></div><div>완료 세트<b>' + sets + '</b></div><div>볼륨<b>' + fmt(vol, 0) + 'kg</b></div></div>' +
-      '<div class="acts"><button class="btn primary" type="button" data-wo="finish">' + ICONS.check + '운동 종료</button></div></div>';
+      (pz ? '<div class="pause-note">운동 시간·휴식·타이머가 멈춰 있습니다. 세트를 체크하면 자동으로 다시 시작됩니다.</div>' : '') +
+      '<div class="acts">' + (pz ? '<button class="btn primary" type="button" data-wo="unpause">' + ICONS.play + '다시 시작</button><button class="btn" type="button" data-wo="finish">' + ICONS.check + '운동 종료</button>'
+        : '<button class="btn" type="button" data-wo="pause">' + ICONS.pause + '일시정지</button><button class="btn primary" type="button" data-wo="finish">' + ICONS.check + '운동 종료</button>') + '</div></div>';
   }
   function renderRest() {
     var el = $('#wo-rest'); if (!el) return;
@@ -4168,7 +4214,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     woRestSt = st.st;
     el.className = 'card rest ' + st.st + (flash ? ' flash' : '');
     var adj = function (d, txt) { return '<button class="btn sm" type="button" data-wo="rest-adj" data-sec="' + d + '">' + txt + '</button>'; };
-    var btns = st.st === 'run' ? adj(-15, '−15초') + adj(15, '+15초') + '<button class="btn sm primary" type="button" data-wo="rest-skip">건너뛰기</button>'
+    var btns = st.st === 'hold' ? '<button class="btn sm primary" type="button" data-wo="unpause">' + ICONS.play + '다시 시작</button>' : st.st === 'run' ? adj(-15, '−15초') + adj(15, '+15초') + '<button class="btn sm primary" type="button" data-wo="rest-skip">건너뛰기</button>'
       : st.st === 'over' ? '<button class="btn sm primary" type="button" data-wo="rest-skip">확인</button>' + '<button class="btn sm" type="button" data-wo="rest-start">다시 휴식</button>'
       : adj(-15, '−15초') + adj(15, '+15초') + '<button class="btn sm" type="button" data-wo="rest-start">' + ICONS.play + '휴식 시작</button>';
     el.innerHTML = '<div class="rest-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="trk" cx="60" cy="60" r="52"/><circle class="arc" id="wo-arc" cx="60" cy="60" r="52" stroke-dasharray="' + RING_C + '" stroke-dashoffset="0"/></svg><div class="t" id="wo-rest-t" role="timer"></div></div>' +
@@ -4199,7 +4245,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
           return '<div class="set-row' + (st.done ? ' done' : '') + '"><span class="set-no">' + (i + 1) + '</span>' +
             '<input class="input" type="number" inputmode="decimal" min="0" step="any" placeholder="맨몸" aria-label="' + (i + 1) + '세트 중량(kg)" data-wo-in="w"' + di + ' value="' + esc(st.w) + '">' +
             '<input class="input" type="number" inputmode="numeric" min="1" step="1" placeholder="회" aria-label="' + (i + 1) + '세트 반복 횟수" data-wo-in="r"' + di + ' value="' + esc(st.r) + '">' +
-            '<button class="chk" type="button" data-wo="check"' + di + ' aria-pressed="' + st.done + '" aria-label="' + (i + 1) + '세트 완료">' + ICONS.check + '</button>' + + '</div>';
+            '<button class="chk" type="button" data-wo="check"' + di + ' aria-pressed="' + st.done + '" aria-label="' + (i + 1) + '세트 완료">' + ICONS.check + '</button></div>';
         }).join('') +
         '<div class="ex-acts"><button class="btn sm" type="button" data-wo="del-set" data-ex="' + id + '"' + (x.sets.length ? '' : ' disabled') + '>− 세트</button>' +
         '<button class="btn sm" type="button" data-wo="add-set" data-ex="' + id + '">+ 세트</button>' +
@@ -4307,7 +4353,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       var distField = x.type === 'cardio' ? '<div class="field"><label for="rd-' + id + '">이동 거리<span class="opt">선택</span></label><div class="unit-wrap"><input class="input" id="rd-' + id + '" type="number" inputmode="decimal" min="0" step="any" placeholder="0" data-wo-in="dist" data-ex="' + id + '" value="' + esc(x.distance) + '"><span class="unit">km</span></div></div>' : '<div></div>';
       return '<div class="rv-item"><div><div class="name">' + esc(x.name) + '</div><div class="detail">' + esc(info) + '</div></div>' + (skip ? '' : minField + distField) + '</div>';
     }).join('');
-    return '<div class="card"><div class="card-h" style="flex-wrap:wrap"><h2>운동 마무리</h2><span class="hint">' + esc(fullDate(s.date)) + ' · 시작 후 ' + clock(Date.now() - s.startedAt) + '</span></div>' +
+    return '<div class="card"><div class="card-h" style="flex-wrap:wrap"><h2>운동 마무리</h2><span class="hint">' + esc(fullDate(s.date)) + ' · 운동 시간 ' + clock(woElapsed(s, s.endedAt || Date.now())) + '</span></div>' +
       '<p class="muted" style="margin:0 0 4px;font-size:14px">완료한 세트만 세트별 중량·횟수 그대로 기록됩니다. 근력 운동 시간은 세트 완료 시각으로 추정한 값이니 필요하면 고쳐 주세요. 저장하면 <b>내 운동</b>의 세트도 오늘 한 값으로 갱신됩니다.</p>' +
       (items || '<p class="faint">추가한 운동이 없습니다.</p>') +
       '<div class="err mt" id="wo-review-err" role="alert"></div>' +
@@ -4326,11 +4372,13 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       case 'quick': if (!addExercise(b.getAttribute('data-name'), null, null, b.getAttribute('data-lib'))) rerender = false; break;
       case 'check':
         if (!x || !x.sets[i]) return;
+        if (woPaused(s) && !x.sets[i].done) resumeSession();
         if (!checkSet(x, i)) return;
         focusSel = '[data-wo="check"][data-ex="' + exId + '"][data-i="' + i + '"]';
         break;
       case 'next':
         if (!x) return;
+        if (woPaused(s)) resumeSession();
         var n = -1; x.sets.some(function (st, k) { if (!st.done) { n = k; return true; } return false; });
         if (n < 0 || !checkSet(x, n)) return;
         focusSel = '[data-wo="next"][data-ex="' + exId + '"]';
@@ -4347,6 +4395,8 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
         x.sets.pop(); woSave(); focusSel = '[data-wo="del-set"][data-ex="' + exId + '"]';
         break;
       case 'del-ex': if (x) removeExercise(x); return;
+      case 'pause': pauseSession(); toast('운동을 일시정지했습니다. 운동 시간과 휴식 타이머가 멈춥니다.'); break;
+      case 'unpause': resumeSession(); break;
       case 'focus': if (!x) return; s.cur = x.id; woSave(); window.scrollTo({ top: 0, behavior: 'smooth' }); break;
       case 'part': woPart = woPart === b.getAttribute('data-part') ? null : b.getAttribute('data-part'); focusSel = '[data-wo="part"][data-part="' + b.getAttribute('data-part') + '"]'; break;
       case 'pick':
@@ -4363,12 +4413,13 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       }
       case 'timer':
         if (!x) return;
+        if (woPaused(s)) { resumeSession(); if (x.runAt) break; }
         if (x.runAt) { x.accMs += Date.now() - x.runAt; x.runAt = null; } else { x.runAt = Date.now(); s.cur = x.id; }
         woSave(); focusSel = '[data-wo="timer"][data-ex="' + exId + '"]';
         break;
       case 'timer-reset': if (!x) return; x.accMs = 0; x.runAt = null; woSave(); break;
       case 'rest-adj': adjustRest(Number(b.getAttribute('data-sec'))); focusSel = '[data-wo="rest-adj"][data-sec="' + b.getAttribute('data-sec') + '"]'; break;
-      case 'rest-start': startRest(WO.prefs.restSec, ''); woSave(); break;
+      case 'rest-start': if (woPaused(s)) resumeSession(); startRest(WO.prefs.restSec, ''); woSave(); break;
       case 'rest-skip': if (s) { s.rest = null; clearTimeout(woRestTimeout); woSave(); } break;
       case 'rest-preset': WO.prefs.restSec = clampRest(b.getAttribute('data-sec')); woSave(); focusSel = '[data-wo="rest-preset"][data-sec="' + WO.prefs.restSec + '"]'; break;
       case 'finish': enterReview(); window.scrollTo(0, 0); break;
@@ -4600,7 +4651,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     var line = s ? '운동이 진행 중이에요. 이어서 세트를 기록해 보세요.'
       : todayRecs.length ? '오늘 운동 ' + todayRecs.length + '건을 기록했어요.' + (st > 1 ? ' ' + st + '일 연속 운동 중이에요.' : '')
       : '오늘은 아직 운동 기록이 없어요.';
-    var cta = s ? '<a class="btn primary lg" href="#workout">' + ICONS.play + '운동 이어하기 · ' + esc(clock(Date.now() - s.startedAt)) + '</a>'
+    var cta = s ? '<a class="btn primary lg" href="#workout">' + ICONS.play + (woPaused(s) ? '운동 다시 시작 · ' : '운동 이어하기 · ') + esc(clock(woElapsed(s))) + '</a>'
       : '<a class="btn primary lg" href="#workout">' + ICONS.play + '운동 시작</a>';
     var html = '<div class="home-hero"><div class="hh-text"><div class="hh-date">' + esc(fullDate(today)) + '</div><h2>' + greet + '</h2><p>' + esc(line) + '</p>' +
       '<div class="hh-acts">' + cta + '<a class="btn lg" href="#log">' + ICONS.scale + '몸 기록하기</a></div></div>' +
