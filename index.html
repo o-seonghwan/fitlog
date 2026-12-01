@@ -4,13 +4,21 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0A0A0B">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="FitLog">
 <script>
 try { var fs0 = JSON.parse(localStorage.getItem('fitlog.settings.v1') || '{}'), th0 = fs0 && fs0.theme;
   if (th0 === 'system') th0 = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-  if (th0 === 'light') { document.documentElement.setAttribute('data-theme', 'light'); document.querySelector('meta[name="color-scheme"]').setAttribute('content', 'light'); }
+  if (th0 === 'light') { document.documentElement.setAttribute('data-theme', 'light'); document.querySelector('meta[name="color-scheme"]').setAttribute('content', 'light'); document.querySelector('meta[name="theme-color"]').setAttribute('content', '#F4F5F7'); }
 } catch (e) { /* 저장소를 못 쓰면 기본(어두운) 테마 */ }
 </script>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://generativelanguage.googleapis.com https://fitlog-proxy.dhtjdghks9.workers.dev; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src https://generativelanguage.googleapis.com https://fitlog-proxy.dhtjdghks9.workers.dev; form-action 'none'; base-uri 'none'">
 <title>FitLog · 운동 기록 및 분석</title>
 <style>
 :root{
@@ -281,7 +289,8 @@ textarea.input{height:auto;min-height:86px;padding:12px 14px;resize:vertical}
 .set-row2{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .set-rows .set-row2:last-child{border-bottom:0}
 .set-row2 b{display:block;font-size:14.5px}
-.set-row2 small{display:block;color:var(--faint);font-size:12.5px;margin-top:2px}
+.set-row2 small{display:block;color:var(--faint);font-size:12.5px;margin-top:2px;max-width:640px}
+.set-row2 small b{font-size:inherit;color:var(--muted)}
 .set-ctl{width:auto;min-width:150px;height:40px}
 .goal-ctl{display:flex;gap:8px;align-items:center}
 .goal-ctl .unit-wrap{width:140px}
@@ -625,6 +634,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       <div class="card" id="set-general">
         <div class="card-h"><h2>일반</h2></div>
         <div class="set-rows">
+          <div class="set-row2" id="set-install"></div>
           <div class="set-row2"><div><b>시작 화면</b><small>앱을 열 때 처음 보여 줄 화면</small></div>
             <select class="input set-ctl" id="set-start"><option value="workout">운동하기</option><option value="home">홈</option><option value="dashboard">대시보드</option></select></div>
           <div class="set-row2"><div><b>한 주의 시작</b><small>주간 목표·달력·주별 통계에 함께 적용</small></div>
@@ -3618,6 +3628,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     var t = resolvedTheme();
     if (t === 'light') document.documentElement.setAttribute('data-theme', 'light'); else document.documentElement.removeAttribute('data-theme');
     var meta = document.querySelector('meta[name="color-scheme"]'); if (meta) meta.setAttribute('content', t);
+    var tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute('content', t === 'light' ? '#F4F5F7' : '#0A0A0B');
     TYPE_KEYS.forEach(function (k) { TYPES[k].color = THEME_COLORS[t][k]; });
   }
   function dataAgeDays() {
@@ -3657,7 +3668,37 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     by.total = total;
     return by;
   }
+  // 앱으로 설치(PWA)
+  var installEvt = null;
+  function isStandalone() { return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true; }
+  function isIOS() { return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+  function renderInstall() {
+    var el = $('#set-install'); if (!el) return;
+    var head = '<div><b>앱으로 설치</b><small>', btn = '';
+    if (isStandalone()) head += '지금 설치된 앱으로 실행 중입니다. 인터넷이 없어도 열립니다.';
+    else if (!/^https?:$/.test(location.protocol)) head += '파일로 연 경우에는 설치할 수 없습니다. 웹 주소(github.io)에서 설치하세요.';
+    else if (installEvt) { head += '홈 화면·바탕화면에 아이콘을 만들고 앱처럼 전체 화면으로 엽니다. 인터넷이 없어도 열립니다.'; btn = '<button class="btn sm primary" type="button" id="install-btn">' + ICONS.download + '설치</button>'; }
+    else if (isIOS()) head += 'Safari 아래쪽 <b style="display:inline">공유 버튼 → 홈 화면에 추가</b>를 누르세요. 홈 화면 앱은 Safari와 저장 공간이 따로라서, Safari에서 쓰던 기록은 JSON 백업 → 앱에서 복원으로 옮겨야 합니다.';
+    else head += '브라우저 메뉴(⋮)의 <b style="display:inline">앱 설치</b> 또는 <b style="display:inline">홈 화면에 추가</b>로 설치할 수 있습니다. 설치한 앱은 이 브라우저와 기록을 함께 씁니다.';
+    el.innerHTML = head + '</small></div>' + btn;
+  }
+  function initPwa() {
+    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvt = e; renderInstall(); });
+    window.addEventListener('appinstalled', function () { installEvt = null; toast('FitLog를 앱으로 설치했습니다.'); renderInstall(); });
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest('#install-btn') || !installEvt) return;
+      var ev = installEvt; installEvt = null;
+      ev.prompt();
+      if (ev.userChoice && ev.userChoice.then) ev.userChoice.then(function (c) { if (c && c.outcome !== 'accepted') installEvt = ev; renderInstall(); });
+    });
+    // 서비스 워커: https 또는 로컬 개발 주소에서만 (파일로 열면 쓰지 않음)
+    var okHost = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    if ('serviceWorker' in navigator && okHost) {
+      window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { /* 설치 기능만 빠지고 앱은 그대로 동작 */ }); });
+    }
+  }
   function renderSettings() {
+    renderInstall();
     var st = Store.settings;
     $('#set-start').value = st.startView;
     $all('input[name="set-week"]').forEach(function (r) { r.checked = r.value === st.weekStart; });
@@ -3798,6 +3839,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     initBody();
     initAi();
     initSettings();
+    initPwa();
     woLoad();
     if (WO.session) {
       // 닫혀 있는 동안 1분 넘게 지난 휴식은 알림 없이 종료 처리
