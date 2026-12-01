@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'">
+<title>FitLog 개인정보처리방침</title>
+<link rel="icon" href="icons/favicon-32.png">
+<style>
+:root{--bg:#f6f7f5;--fg:#1b1f1c;--muted:#5b625d;--line:#dfe3df;--accent:#1f8a4c;--card:#fff}
+@media (prefers-color-scheme: dark){:root{--bg:#121513;--fg:#e8ece9;--muted:#a3aba5;--line:#2a302c;--accent:#5fd08f;--card:#1a1e1b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.7 system-ui,-apple-system,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:26px;margin:0 0 4px}
+h2{font-size:18px;margin:32px 0 8px;padding-top:16px;border-top:1px solid var(--line)}
+p,li{color:var(--fg)}
+.muted{color:var(--muted);font-size:14px}
+ul{padding-left:20px}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:14.5px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{width:30%;color:var(--muted);font-weight:600}
+tr:last-child td,tr:last-child th{border-bottom:0}
+a{color:var(--accent)}
+.back{display:inline-block;margin-bottom:20px;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="./">← FitLog로 돌아가기</a>
+<h1>FitLog 개인정보처리방침</h1>
+<p class="muted">시행일: 2026년 12월 1일</p>
+
+<p>FitLog(이하 "앱")는 운동·몸 기록을 남기는 개인 프로젝트 웹 앱입니다. 앱은 기록을 저장하고 여러 기기에서 함께 쓰게 하는 데 필요한 정보만 처리합니다.</p>
+
+<h2>1. 처리하는 정보</h2>
+<table>
+<tr><th>Google 계정 정보</th><td>이메일 주소, 이름, Google 계정 고유 번호(로그인 확인용). 비밀번호는 앱이 받지 않습니다.</td></tr>
+<tr><th>기록</th><td>운동 기록(종목, 중량, 횟수, 시간, 메모 등), 몸 기록(체중, 체지방률 등), 내 운동 목록과 기구 사진, 앱 설정</td></tr>
+<tr><th>로그인 상태</th><td>로그인 유지용 세션 정보(서버에는 원래 값이 아닌 해시 값만 저장), 마지막 로그인 시각</td></tr>
+<tr><th>AI 사용</th><td>공용 AI를 쓸 때 계정별 하루 사용 횟수, 접속 코드 확인 여부</td></tr>
+</table>
+<p>체중·체지방률 등은 건강과 관련된 정보입니다. 메모에는 민감한 건강·개인정보를 적지 마세요.</p>
+
+<h2>2. 이용 목적</h2>
+<ul>
+<li>Google 계정으로 본인 확인 및 로그인 유지</li>
+<li>기록을 계정에 저장하고 휴대폰·PC 등 여러 기기에서 동기화</li>
+<li>공용 AI 기능의 사용 자격 확인과 하루 사용 한도 관리</li>
+</ul>
+<p>광고, 마케팅, 판매, 프로필 분석에는 쓰지 않습니다.</p>
+
+<h2>3. 저장 위치와 보관 기간</h2>
+<ul>
+<li>기록과 계정 정보는 운영자가 관리하는 Cloudflare 서버(Workers, D1 데이터베이스)에 저장됩니다. 서버 관리상 운영자가 내용을 볼 수 있는 상태로 보관됩니다.</li>
+<li>로그인한 브라우저에도 기록 사본이 저장됩니다. 로그아웃하면 그 기기의 사본은 지워집니다.</li>
+<li>계정을 삭제할 때까지 보관하며, 계정을 삭제하면 서버의 계정 정보와 기록을 바로 지웁니다.</li>
+<li>로그인 세션은 30일이 지나면 만료됩니다.</li>
+</ul>
+
+<h2>4. 외부 서비스</h2>
+<table>
+<tr><th>Google 로그인</th><td>본인 확인을 위해 Google Identity Services를 사용합니다.</td></tr>
+<tr><th>Cloudflare</th><td>서버와 데이터베이스를 운영하는 데 사용합니다.</td></tr>
+<tr><th>Google Gemini (선택)</th><td>AI 기능을 켠 경우에만, 사용자가 고른 기구 사진이나 기간별 운동 통계를 Gemini에 보냅니다. 앱 서버는 AI에 보낸 사진·통계를 저장하지 않습니다. Gemini의 무료 사용분으로 보낸 내용은 Google 정책에 따라 검토·개선에 쓰일 수 있으니 얼굴이나 개인정보가 담긴 사진은 보내지 마세요.</td></tr>
+</table>
+<p>위 경우 외에는 정보를 다른 곳에 제공하지 않습니다.</p>
+
+<h2>5. 사용자의 권리</h2>
+<ul>
+<li>앱의 설정 → 계정에서 언제든 계정과 서버 기록을 삭제할 수 있습니다.</li>
+<li>설정 → 데이터 관리에서 기록을 JSON·CSV로 내려받을 수 있습니다.</li>
+<li>Google 계정 설정(myaccount.google.com → 보안 → 타사 앱 연결)에서 FitLog의 접근을 해제할 수 있습니다.</li>
+</ul>
+
+<h2>6. 만 14세 미만</h2>
+<p>만 14세 미만은 보호자의 동의를 받은 뒤 사용해야 합니다.</p>
+
+<h2>7. 문의와 변경</h2>
+<p>문의는 <a href="https://github.com/o-seonghwan/fitlog/issues" target="_blank" rel="noopener noreferrer">GitHub 이슈</a>로 남겨 주세요. 이 방침이 바뀌면 이 페이지에 시행일과 함께 알립니다.</p>
+</main>
+</body>
+</html>
