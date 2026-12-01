@@ -104,11 +104,8 @@ main{min-width:0;padding:28px 36px 48px;max-width:1280px;width:100%}
 .kpi .foot{font-size:12.5px;color:var(--faint);margin-top:6px}
 .goal{display:flex;align-items:center;gap:14px}
 .goal svg.ring{width:84px;height:84px;flex:none}
-.goal-form{display:flex;gap:6px;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:13px}
-.goal-form .goal-lbl{color:var(--muted);font-weight:600;margin-right:auto;white-space:nowrap}
-.goal-form .btn{padding:0 10px}
-.goal-form input{flex:0 0 64px;width:64px;height:34px;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);text-align:right}
 .dash-charts{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);margin-top:16px}
+.dash-wide{grid-column:1/-1}
 .chart-box{width:100%;min-width:0;min-height:160px}
 .chart-box svg{display:block;width:100%;max-width:100%;height:auto}
 .legend{display:flex;flex-direction:column;gap:8px;margin-top:12px}
@@ -127,7 +124,6 @@ main{min-width:0;padding:28px 36px 48px;max-width:1280px;width:100%}
 .recent .meta{min-width:0;flex:1}
 .recent .name{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .recent .detail{font-size:13px;color:var(--muted)}
-.recent .date{font-size:12.5px;color:var(--faint);white-space:nowrap}
 .empty{text-align:center;padding:42px 20px}
 .empty .big{width:64px;height:64px;margin:0 auto 14px;border-radius:18px;display:grid;place-items:center;background:var(--green-soft);color:var(--green)}
 .empty .big svg{width:32px;height:32px}
@@ -187,10 +183,7 @@ textarea.input{height:auto;min-height:86px;padding:12px 14px;resize:vertical}
 .edit-flag.on{display:flex}
 
 /* ---------- 조회 ---------- */
-.filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:12px;align-items:end}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap}
-.summary-line{display:flex;gap:18px;flex-wrap:wrap;font-size:13.5px;color:var(--muted);margin:14px 2px 10px}
-.summary-line b{color:var(--text)}
 .tbl{width:100%;border-collapse:collapse;font-size:14px}
 .tbl th{text-align:left;font-size:12.5px;color:var(--faint);font-weight:600;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
 .tbl td{padding:12px;border-bottom:1px solid var(--line);vertical-align:middle}
@@ -209,22 +202,15 @@ textarea.input{height:auto;min-height:86px;padding:12px 14px;resize:vertical}
 .custom-range.on{display:flex}
 .custom-range .input{height:38px;width:auto}
 .disclaimer{font-size:12.5px;color:var(--faint);display:flex;gap:8px;align-items:center;margin-top:12px}
-.ana-kpis{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:16px}
 .ana-grid{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:16px}
 .pattern{font-size:15.5px;line-height:1.75}
 .pattern b{color:var(--green-hi)}
 .fb-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
 .fb-list li{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;padding:12px 14px;border-radius:12px;background:var(--surface-2)}
 .fb-list li svg{width:18px;height:18px;flex:none;margin-top:2px}
-.fb-good svg{color:var(--green)}
-.fb-bad svg{color:var(--warn)}
 .fb-next svg{color:var(--t-cardio)}
 .overall{background:linear-gradient(135deg,rgba(34,197,94,.16),rgba(34,197,94,.03));border-color:var(--green-line)}
 .overall p{margin:0;font-size:15.5px;line-height:1.8}
-.delta{font-size:12.5px;font-weight:700;margin-top:6px}
-.delta.up{color:var(--green)}
-.delta.down{color:var(--warn)}
-.delta.flat{color:var(--faint)}
 
 /* ---------- 운동하기 ---------- */
 .wo-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px}
@@ -481,10 +467,9 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
 
 /* ---------- 반응형 ---------- */
 @media (max-width:1180px){
-  .kpis,.ana-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
   .form-wrap,.body-wrap{grid-template-columns:1fr}
   .home-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .filters{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (max-width:860px){
   .app{grid-template-columns:1fr}
@@ -506,8 +491,6 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
 @media (max-width:640px){
   .form-grid{grid-template-columns:1fr}
   .types{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .filters{grid-template-columns:1fr 1fr}
-  .filters .f-q{grid-column:1/-1}
   .kpi .value{font-size:24px}
   .kpi-goal{grid-column:1/-1}
   .card{padding:16px}
@@ -630,13 +613,9 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
           <div class="card-h"><h2>운동 종류별 비율</h2><span class="hint" id="donut-hint">최근 30일</span></div>
           <div class="chart-box" id="chart-donut"></div>
         </div>
-        <div class="card">
+        <div class="card dash-wide">
           <div class="card-h"><h2>근력 운동 볼륨 변화</h2><span class="hint">최근 8주 · 주간 합계 kg</span></div>
           <div class="chart-box" id="chart-volume"></div>
-        </div>
-        <div class="card">
-          <div class="card-h"><h2>최근 운동 기록</h2><span class="hint">달력에서 날짜를 누르면 수정·삭제</span></div>
-          <ul class="recent" id="recent-list"></ul>
         </div>
       </div>
     </section>
@@ -690,7 +669,8 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
             <input type="file" id="file-restore" accept=".json,application/json" hidden>
             <button class="btn sm" type="button" data-action="sample">가상 데이터</button>
             <button class="btn sm" type="button" data-action="sample-del">가상 데이터 삭제</button>
-            <button class="btn sm danger" type="button" id="btn-reset">전체 초기화</button>
+            <button class="btn sm danger" type="button" id="btn-reset-data">기록 데이터 초기화</button>
+            <button class="btn sm danger" type="button" id="btn-reset">전체 초기화(설정·AI 포함)</button>
           </div>
         </div>
         <div class="set-rows" id="backup-info"></div>
@@ -1572,11 +1552,6 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     renderCalendar();
     renderDashCharts();
 
-    // 최근 기록
-    var recent = sortRecords(Store.records).slice(0, 5);
-    $('#recent-list').innerHTML = recent.length ? recent.map(function (r) {
-      return '<li><span class="ico t-' + r.type + '">' + ICONS[r.type] + '</span><div class="meta"><div class="name">' + esc(r.name) + '</div><div class="detail">' + esc(describeRecord(r) || TYPES[r.type].label) + '</div></div><div class="date">' + esc(md(r.date)) + '</div></li>';
-    }).join('') : '<li class="chart-empty" style="border:0">아직 기록이 없습니다.</li>';
   }
 
   // 운동 달력: 운동한 날·안 한 날을 월 단위로 표시 (월요일 시작)
@@ -1974,21 +1949,45 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     };
     reader.readAsText(file, 'utf-8');
   }
+  // 기록 데이터(운동 기록·몸 기록·내 운동·진행 중인 운동·손상 원본 보관본)를 지움. 설정과 AI 연결은 건드리지 않음
+  function clearRecordData() {
+    Store.records = [];
+    var lp = Lib.items.slice(); Lib.items = []; libCommit(lp); libClose();
+    Body.items = []; Body.persist(); bodyReset();
+    if (WO.session) endSession();
+    try {
+      var ks = [];
+      for (var i = 0; i < window.localStorage.length; i++) { var k = window.localStorage.key(i); if (k && k.indexOf('fitlog.records.corrupt.') === 0) ks.push(k); }
+      ks.forEach(function (k) { window.localStorage.removeItem(k); });
+    } catch (err) { /* 무시 */ }
+    Store.corruptRaw = null; Store.notes = [];
+    aiSumCache = Object.create(null);
+    resetForm();
+  }
+  function resetData() {
+    var hasSession = !!WO.session;
+    if (!Store.records.length && !Lib.items.length && !Body.items.length && !hasSession) { toast('지울 기록 데이터가 없습니다.'); return; }
+    modal('기록 데이터를 초기화할까요?', '운동 기록 ' + Store.records.length + '건, 몸 기록 ' + Body.items.length + '건, 내 운동 ' + Lib.items.length + '개(사진 포함)' + (hasSession ? ', 진행 중인 운동' : '') + '이 삭제됩니다.\n' +
+      'AI 연결(접속 코드·API 키)과 주간 목표·화면·운동 알림 설정은 그대로 둡니다.\n되돌릴 수 없으니 필요하면 먼저 JSON 백업을 받아 두세요.', [
+      { label: '취소', value: false }, { label: '기록 데이터 삭제', value: true, kind: 'danger' }
+    ]).then(function (yes) {
+      if (!yes) return;
+      clearRecordData();
+      save('기록 데이터를 초기화했습니다. 설정과 AI 연결은 그대로입니다.');
+      renderCurrent();
+    });
+  }
   function resetAll() {
-    if (!Store.records.length && !Lib.items.length && !Body.items.length && JSON.stringify(Store.settings) === JSON.stringify(defaultSettings())) { toast('초기화할 기록이나 설정이 없습니다.'); return; }   // J19
-    modal('전체 기록을 초기화할까요?', '운동 기록 ' + Store.records.length + '건, 몸 기록 ' + Body.items.length + '건, 내 운동 ' + Lib.items.length + '개(사진 포함), AI 기능 설정(API 키)과 주간 목표·화면 설정이 모두 삭제되고 기본값으로 돌아갑니다.\n되돌릴 수 없으니 필요하면 먼저 JSON 백업을 받아 두세요.', [
+    if (!Store.records.length && !Lib.items.length && !Body.items.length && !WO.session && !AI.hasCred() && JSON.stringify(Store.settings) === JSON.stringify(defaultSettings())) { toast('초기화할 기록이나 설정이 없습니다.'); return; }   // J19
+    modal('전체 초기화할까요?', '운동 기록 ' + Store.records.length + '건, 몸 기록 ' + Body.items.length + '건, 내 운동 ' + Lib.items.length + '개(사진 포함), AI 기능 설정(API 키)과 주간 목표·화면 설정이 모두 삭제되고 기본값으로 돌아갑니다.\n되돌릴 수 없으니 필요하면 먼저 JSON 백업을 받아 두세요.', [
       { label: '취소', value: false }, { label: '전체 삭제', value: true, kind: 'danger' }
     ]).then(function (yes) {
       if (!yes) return;
-      Store.records = [];
+      clearRecordData();
       Store.settings = defaultSettings(); applyTheme();
-      try { window.localStorage.removeItem(KEY_META); } catch (err) { /* 무시 */ } Meta.load();
-      var lp = Lib.items.slice(); Lib.items = []; libCommit(lp); libClose();
-      Body.items = []; Body.persist(); bodyReset();
-      try { window.localStorage.removeItem(KEY_AI); } catch (err) { /* 무시 */ }
-      AI.load(); aiSumCache = Object.create(null); renderAiCard();
-      resetForm();
-      save('모든 기록을 초기화했습니다.');
+      try { window.localStorage.removeItem(KEY_META); window.localStorage.removeItem(KEY_AI); window.localStorage.removeItem(KEY_WORKOUT); } catch (err) { /* 무시 */ }
+      Meta.load(); AI.load(); woLoad(); renderAiCard();
+      save('기록과 설정을 모두 초기화했습니다.');
       renderCurrent();
     });
   }
@@ -2118,9 +2117,6 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     if (parts.length) hbarChart(partEl, parts.map(function (p) { return { label: p, value: cur.byPart[p], valueText: cur.byPart[p] + '건 · ' + fmt(cur.byPart[p] / cur.count * 100, 0) + '%' }; }), { aria: '운동 부위별 기록 분포 가로 막대 그래프' });
     else partEl.innerHTML = '<div class="chart-empty">기간 내 기록이 없습니다.</div>';
 
-  }
-  function kpiCard(icon, label, value, unit, foot, extra) {
-    return '<div class="card kpi"><div class="label">' + ICONS[icon] + esc(label) + '</div><div class="value">' + esc(value) + '<small>' + esc(unit) + '</small></div><div class="foot">' + esc(foot) + '</div>' + (extra || '') + '</div>';
   }
   function fbInner(title, list, cls, icon, emptyText) {
     return '<div class="card-h"><h2>' + esc(title) + '</h2><span class="hint">' + list.length + '개</span></div><ul class="fb-list ' + cls + '">' +
@@ -3175,7 +3171,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
   function woStartLoop() { if (!woTimer) woTimer = setInterval(woTick, 250); scheduleRest(); }
   function woStopLoop() { clearInterval(woTimer); woTimer = null; clearTimeout(woRestTimeout); }
   function updateLiveBar() {
-    var bar = $('#live-bar'), s = WO.session, show = !!s && currentView() !== 'workout';
+    var bar = $('#live-bar'), s = WO.session, cv = currentView(), show = !!s && cv !== 'workout' && cv !== 'home';
     bar.hidden = !show;
     if (!show) return;
     var st = restState();
@@ -3727,7 +3723,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
 
     var tiles = [
       { href: '#workout', icon: 'timer', title: '운동하기', desc: '세트 체크와 휴식 타이머로 운동하면서 기록', stat: s ? '진행 중' : '오늘 ' + todayRecs.length + '건' },
-      { href: '#dashboard', icon: 'home', title: '대시보드', desc: '운동 달력, 이번 주 현황, 기록 수정·백업', stat: '이번 주 ' + w.days + '일' + (st ? ' · 연속 ' + st + '일' : '') },
+      { href: '#dashboard', icon: 'home', title: '대시보드', desc: '운동 달력, 이번 주 현황, 날짜별 기록 수정', stat: '이번 주 ' + w.days + '일' + (st ? ' · 연속 ' + st + '일' : '') },
       { href: '#log', icon: 'scale', title: '기록하기', desc: '체중·체지방률 등 몸 상태 기록', stat: lastW ? '최근 ' + fmt(lastW.weight, 1) + 'kg (' + md(lastW.date) + ')' : '기록 없음' },
       { href: '#exercises', icon: 'strength', title: '내 운동', desc: '운동별 세트 중량·횟수와 기구 사진', stat: Lib.items.length ? Lib.items.length + '개 저장됨' : '저장된 운동 없음' },
       { href: '#analysis', icon: 'chart', title: '분석', desc: '기간별 운동 패턴과 신체 변화 분석', stat: Store.records.length + Body.items.length ? '기록 ' + (Store.records.length + Body.items.length) + '건' : '기록이 쌓이면 분석' }
@@ -3870,6 +3866,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     $('#btn-restore').addEventListener('click', function () { $('#file-restore').click(); });
     $('#file-restore').addEventListener('change', function () { importJSON(this.files[0]); this.value = ''; });
     $('#btn-reset').addEventListener('click', resetAll);
+    $('#btn-reset-data').addEventListener('click', resetData);
     $all('input[name="period"]').forEach(function (r) {
       r.addEventListener('change', function () {
         $('#custom-range').classList.toggle('on', this.value === 'custom');
