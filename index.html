@@ -296,6 +296,17 @@ textarea.input{height:auto;min-height:86px;padding:12px 14px;resize:vertical}
 .cal-legend .lg.on{background:var(--green-soft);border-color:var(--green-line)}
 .cal-day-h{font-weight:800;margin-bottom:4px}
 
+/* ---------- 몸 기록 ---------- */
+.body-wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+.body-latest .row{align-items:flex-start}
+.body-latest .row > span:last-child{text-align:right}
+.bd{font-size:12.5px;color:var(--muted);font-weight:500;margin-top:2px}
+.body-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.bk{background:var(--surface-2);border-radius:12px;padding:12px 14px;min-width:0}
+.bk .l{font-size:12.5px;color:var(--muted);font-weight:600}
+.bk .v{font-size:24px;font-weight:800;letter-spacing:-.5px;font-variant-numeric:tabular-nums;margin-top:2px}
+.bk .v small{font-size:13px;color:var(--muted);font-weight:600;margin-left:2px}
+
 /* ---------- 내 운동 ---------- */
 .lib-ed{display:grid;grid-template-columns:220px minmax(0,1fr);gap:20px;align-items:start}
 .photo-box{display:flex;flex-direction:column;gap:8px}
@@ -349,7 +360,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
 /* ---------- 반응형 ---------- */
 @media (max-width:1180px){
   .kpis,.ana-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .form-wrap{grid-template-columns:1fr}
+  .form-wrap,.body-wrap{grid-template-columns:1fr}
   .filters{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (max-width:860px){
@@ -392,6 +403,8 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
   .wo-add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   .wo-add .f-name,.wo-add .btn{grid-column:1/-1}
   .prefs{grid-template-columns:1fr}
+  .body-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .nav a{font-size:10.5px;padding:7px 2px}
   .cal-grid{gap:3px}
   .cal-d{height:auto;aspect-ratio:1;border-radius:8px}
   .cal-d .n{font-size:12.5px}
@@ -415,7 +428,8 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     <nav class="nav" aria-label="주요 메뉴">
       <a href="#workout" data-view="workout"><span data-icon="timer"></span><span>운동하기</span></a>
       <a href="#dashboard" data-view="dashboard"><span data-icon="home"></span><span>대시보드</span></a>
-      <a href="#log" data-view="log"><span data-icon="plus"></span><span>기록하기</span></a>
+      <a href="#log" data-view="log"><span data-icon="scale"></span><span>기록하기</span></a>
+      <a href="#exercises" data-view="exercises"><span data-icon="strength"></span><span>내 운동</span></a>
       <a href="#records" data-view="records"><span data-icon="list"></span><span>기록 조회</span></a>
       <a href="#analysis" data-view="analysis"><span data-icon="chart"></span><span>분석</span></a>
     </nav>
@@ -486,8 +500,59 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       </div>
     </section>
 
-    <!-- 화면 2: 내 운동 (기록하기) -->
+    <!-- 화면 2: 기록하기 (몸 기록) -->
     <section class="view" id="view-log">
+      <div class="body-wrap">
+        <form class="card" id="body-form" novalidate autocomplete="off">
+          <div class="card-h"><h2 id="body-form-title">몸 기록하기</h2><span class="hint">입력한 항목만 저장됩니다</span></div>
+          <div class="form-grid">
+            <div class="field full">
+              <label for="b-date">측정 날짜<span class="req">*</span></label>
+              <input class="input" type="date" id="b-date" required>
+              <div class="err" id="be-date"></div>
+            </div>
+            <div class="field">
+              <label for="b-weight">체중</label>
+              <div class="unit-wrap"><input class="input" type="number" inputmode="decimal" step="any" id="b-weight" placeholder="0.0"><span class="unit">kg</span></div>
+              <div class="err" id="be-weight"></div>
+            </div>
+            <div class="field">
+              <label for="b-fat">체지방률<span class="opt">선택</span></label>
+              <div class="unit-wrap"><input class="input" type="number" inputmode="decimal" step="any" id="b-fat" placeholder="0.0"><span class="unit">%</span></div>
+              <div class="err" id="be-fat"></div>
+            </div>
+            <div class="field">
+              <label for="b-muscle">골격근량<span class="opt">선택</span></label>
+              <div class="unit-wrap"><input class="input" type="number" inputmode="decimal" step="any" id="b-muscle" placeholder="0.0"><span class="unit">kg</span></div>
+              <div class="err" id="be-muscle"></div>
+            </div>
+            <div class="field">
+              <label for="b-waist">허리둘레<span class="opt">선택</span></label>
+              <div class="unit-wrap"><input class="input" type="number" inputmode="decimal" step="any" id="b-waist" placeholder="0.0"><span class="unit">cm</span></div>
+              <div class="err" id="be-waist"></div>
+            </div>
+            <div class="field full">
+              <label for="b-memo">메모<span class="opt">선택 · 200자 이내 · 민감한 건강정보는 적지 마세요</span></label>
+              <textarea class="input" id="b-memo" maxlength="200" placeholder="예: 아침 공복, 체성분계 측정"></textarea>
+              <div class="err" id="be-memo"></div>
+            </div>
+          </div>
+          <div class="err mt" id="b-err" role="alert"></div>
+          <div class="form-actions">
+            <button class="btn ghost" type="button" id="b-cancel" hidden>취소</button>
+            <button class="btn primary" type="submit"><span data-icon="check"></span><span id="b-save-text">기록 저장</span></button>
+          </div>
+        </form>
+        <aside class="card body-latest" id="body-latest" aria-live="polite"></aside>
+      </div>
+      <div class="card mt">
+        <div class="card-h"><h2>몸 기록 목록</h2><span class="hint" id="body-count"></span></div>
+        <div id="body-table"></div>
+      </div>
+    </section>
+
+    <!-- 화면 2-2: 내 운동 (운동 저장·수정) -->
+    <section class="view" id="view-exercises">
       <div class="card" id="lib-editor" hidden>
         <div class="card-h" style="flex-wrap:wrap"><h2 id="lib-ed-title" style="white-space:nowrap">새 운동</h2><span class="hint">세트별 중량·횟수를 저장해 두면 운동할 때 불러옵니다</span></div>
         <form id="lib-form" novalidate autocomplete="off">
@@ -743,6 +808,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     good: svg('<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>'),
     warn: svg('<path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17h.01"/>'),
     next: svg('<path d="M5 12h14M13 6l6 6-6 6"/>'),
+    scale: svg('<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 10a5.5 5.5 0 018 0M12 10l1.6-2.2"/>'),
     camera: svg('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),
     timer: svg('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6M12 2v3"/>'),
     play: svg('<path d="M7 4.5l12 7.5-12 7.5z"/>'),
@@ -1100,7 +1166,6 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       var p = pctChange(cur.minutes, prev.minutes);
       if (p != null) overall.push('직전 같은 기간보다 운동 시간이 ' + (p > 0 ? fmt(p) + '% 늘었습니다.' : p < 0 ? fmt(-p) + '% 줄었습니다.' : '같습니다.'));
     }
-    if (bad.length) overall.push('개선할 점 ' + bad.length + '가지를 확인해 보세요.');
     else overall.push('현재 기록에서는 눈에 띄는 개선 항목이 없습니다. 지금 흐름을 유지해 보세요.');
     return { good: good, bad: bad, next: next, overall: overall.join(' ') };
   }
@@ -1681,8 +1746,8 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     if (download('fitlog_' + todayISO() + '.csv', '﻿' + lines.join('\r\n'), 'text/csv;charset=utf-8')) toast('CSV 파일(현재 필터 기준 ' + list.length + '건)을 내려받았습니다. 메모가 암호화 없이 들어 있으니 보관에 주의하세요.');
   }
   function exportJSON() {
-    var data = { app: 'FitLog', version: 1, exportedAt: new Date().toISOString(), settings: Store.settings, records: Store.records, exercises: Lib.items };
-    if (download('fitlog_backup_' + todayISO() + '.json', JSON.stringify(data, null, 2), 'application/json')) toast('JSON 백업(기록 ' + Store.records.length + '건 · 내 운동 ' + Lib.items.length + '개, 사진 포함)을 내려받았습니다. 메모가 암호화 없이 들어 있으니 보관에 주의하세요.');
+    var data = { app: 'FitLog', version: 1, exportedAt: new Date().toISOString(), settings: Store.settings, records: Store.records, exercises: Lib.items, body: Body.items };
+    if (download('fitlog_backup_' + todayISO() + '.json', JSON.stringify(data, null, 2), 'application/json')) toast('JSON 백업(운동 기록 ' + Store.records.length + '건 · 몸 기록 ' + Body.items.length + '건 · 내 운동 ' + Lib.items.length + '개, 사진 포함)을 내려받았습니다. 메모가 암호화 없이 들어 있으니 보관에 주의하세요.');
   }
   function importJSON(file) {
     if (!file) return;
@@ -1706,14 +1771,16 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       });
       var goal = data && data.settings && validGoal(data.settings.weeklyGoalMin) ? Number(data.settings.weeklyGoalMin) : null;
       var libIn = data && Array.isArray(data.exercises) ? data.exercises.slice(0, 2000) : [], libValid = [], libSeen = new Map();
+      var bodyIn = data && Array.isArray(data.body) ? data.body.slice(0, 20000) : [], bodyValid = [];
+      bodyIn.forEach(function (x) { var it = sanitizeBody(x, true); if (it && it.date <= todayISO()) bodyValid.push(it); });
       libIn.forEach(function (x) { var it = sanitizeLib(x, true); if (!it) return; if (libSeen.has(it.id)) it.id = newId(); libSeen.set(it.id, true); libValid.push(it); });
       var skipped = (invalid ? ', 형식 오류로 제외 ' + invalid + '건' : '') + (future ? ', 미래 날짜로 제외 ' + future + '건' : '');
-      if (!valid.length && !libValid.length) { toast('복원할 수 있는 올바른 기록이 없습니다' + (skipped ? '(' + skipped.slice(2) + ')' : '') + '.', 'error'); return; }
+      if (!valid.length && !libValid.length && !bodyValid.length) { toast('복원할 수 있는 올바른 기록이 없습니다' + (skipped ? '(' + skipped.slice(2) + ')' : '') + '.', 'error'); return; }
       var current = new Map(); Store.records.forEach(function (r) { current.set(r.id, r); });
       var same = valid.filter(function (r) { return current.has(r.id); });
       var newerLocal = same.filter(function (r) { return current.get(r.id).updatedAt > r.updatedAt; }).length;
-      var hasCur = Store.records.length || Lib.items.length;
-      var body = '올바른 기록 ' + valid.length + '건' + skipped + (libValid.length ? ', 내 운동 ' + libValid.length + '개' : '') + '를 찾았습니다.\n현재 기록 ' + Store.records.length + '건' + (Lib.items.length ? '과 내 운동 ' + Lib.items.length + '개' : '') + '를 어떻게 처리할까요?';
+      var hasCur = Store.records.length || Lib.items.length || Body.items.length;
+      var body = '올바른 기록 ' + valid.length + '건' + skipped + (libValid.length ? ', 내 운동 ' + libValid.length + '개' : '') + (bodyValid.length ? ', 몸 기록 ' + bodyValid.length + '건' : '') + '를 찾았습니다.\n현재 기록 ' + Store.records.length + '건' + (Lib.items.length ? ', 내 운동 ' + Lib.items.length + '개' : '') + (Body.items.length ? ', 몸 기록 ' + Body.items.length + '건' : '') + '를 어떻게 처리할까요?';
       if (hasCur) {
         body += '\n\n· 병합: 현재 기록을 유지하고 백업 기록을 더합니다. 같은 기록 ' + same.length + '건은 더 최근에 수정된 쪽을 남깁니다' +
           (newerLocal ? '(현재 기록이 더 최신인 ' + newerLocal + '건 유지)' : '') + '. 주간 목표는 바꾸지 않습니다.' +
@@ -1724,7 +1791,15 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       btns.push({ label: hasCur ? '덮어쓰기' : '복원', value: 'replace', kind: hasCur ? 'danger' : 'primary' });
       modal('백업 복원', body, btns).then(function (mode) {
         if (!mode) return;
-        var libPrev = Lib.items.slice();
+        var libPrev = Lib.items.slice(), bodyPrev = Body.items.slice();
+        if (mode === 'replace') { if (data && Array.isArray(data.body)) Body.items = bodyValid; }
+        else {
+          // 날짜당 하나: 같은 날짜는 더 최근에 수정된 쪽 유지
+          var bm = new Map(); Body.items.forEach(function (x) { bm.set(x.date, x); });
+          bodyValid.forEach(function (x) { var o = bm.get(x.date); if (!o || x.updatedAt >= o.updatedAt) bm.set(x.date, x); });
+          Body.items = Array.from(bm.values());
+        }
+        if (!Body.persist()) { Body.items = bodyPrev; bodyValid = []; toast('몸 기록을 저장하지 못했습니다.', 'error'); }
         if (mode === 'replace') {
           Store.records = valid;
           if (goal) Store.settings.weeklyGoalMin = goal;
@@ -1743,21 +1818,22 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
         }
         if (editingId && !Store.records.some(function (r) { return r.id === editingId; })) resetForm();
         if (!libCommit(libPrev)) libValid = [];
-        save('기록 ' + valid.length + '건' + (libValid.length ? '·내 운동 ' + libValid.length + '개' : '') + '를 ' + (mode === 'replace' ? '복원' : '병합') + '했습니다.' + (skipped ? ' (' + skipped.slice(2) + ')' : ''));
+        save('기록 ' + valid.length + '건' + (libValid.length ? '·내 운동 ' + libValid.length + '개' : '') + (bodyValid.length ? '·몸 기록 ' + bodyValid.length + '건' : '') + '를 ' + (mode === 'replace' ? '복원' : '병합') + '했습니다.' + (skipped ? ' (' + skipped.slice(2) + ')' : ''));
         renderCurrent();
       });
     };
     reader.readAsText(file, 'utf-8');
   }
   function resetAll() {
-    if (!Store.records.length && !Lib.items.length && Store.settings.weeklyGoalMin === DEFAULT_GOAL) { toast('초기화할 기록이나 설정이 없습니다.'); return; }   // J19
-    modal('전체 기록을 초기화할까요?', '운동 기록 ' + Store.records.length + '건, 내 운동 ' + Lib.items.length + '개(사진 포함)와 주간 목표 설정(' + fmt(Store.settings.weeklyGoalMin) + '분 → 기본 ' + DEFAULT_GOAL + '분)이 모두 삭제됩니다.\n되돌릴 수 없으니 필요하면 먼저 JSON 백업을 받아 두세요.', [
+    if (!Store.records.length && !Lib.items.length && !Body.items.length && Store.settings.weeklyGoalMin === DEFAULT_GOAL) { toast('초기화할 기록이나 설정이 없습니다.'); return; }   // J19
+    modal('전체 기록을 초기화할까요?', '운동 기록 ' + Store.records.length + '건, 몸 기록 ' + Body.items.length + '건, 내 운동 ' + Lib.items.length + '개(사진 포함)와 주간 목표 설정(' + fmt(Store.settings.weeklyGoalMin) + '분 → 기본 ' + DEFAULT_GOAL + '분)이 모두 삭제됩니다.\n되돌릴 수 없으니 필요하면 먼저 JSON 백업을 받아 두세요.', [
       { label: '취소', value: false }, { label: '전체 삭제', value: true, kind: 'danger' }
     ]).then(function (yes) {
       if (!yes) return;
       Store.records = [];
       Store.settings = { weeklyGoalMin: DEFAULT_GOAL };
       var lp = Lib.items.slice(); Lib.items = []; libCommit(lp); libClose();
+      Body.items = []; Body.persist(); bodyReset();
       resetForm();
       save('모든 기록을 초기화했습니다.');
       renderCurrent();
@@ -1884,13 +1960,11 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       '</div>';
     html += '<div class="card mt"><div class="card-h"><h2>근력 운동 볼륨 변화</h2><span class="hint" id="a-vol-hint"></span></div><div class="chart-box" id="a-vol"></div></div>';
 
-    html += '<div class="grid ana-grid">' +
-      fbCard('잘한 점', fb.good, 'fb-good', 'good', '이 기간 기록에서 찾은 잘한 점이 아직 없습니다.') +
-      fbCard('개선할 점', fb.bad, 'fb-bad', 'warn', '눈에 띄는 개선 항목이 없습니다.') +
-      '</div>';
+    html += bodyAnalysisHtml(rg, len, cur);
     html += '<div class="card mt">' + fbInner('다음 운동 추천', fb.next, 'fb-next', 'next', '현재 기록 기준으로 추가 추천이 없습니다. 지금 구성을 유지해 보세요.') + '</div>';
     html += '<div class="card mt overall"><div class="card-h"><h2>종합 피드백</h2><span class="hint">규칙 기반 자동 요약</span></div><p>' + esc(fb.overall) + '</p></div>';
     body.innerHTML = html;
+    renderBodyChart(rg);
 
     // 차트
     var typeEl = $('#a-type');
@@ -1947,7 +2021,6 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     return '<div class="card-h"><h2>' + esc(title) + '</h2><span class="hint">' + list.length + '개</span></div><ul class="fb-list ' + cls + '">' +
       (list.length ? list.map(function (t) { return '<li>' + ICONS[icon] + '<span>' + esc(t) + '</span></li>'; }).join('') : '<li class="faint">' + esc(emptyText) + '</li>') + '</ul>';
   }
-  function fbCard(title, list, cls, icon, emptyText) { return '<div class="card">' + fbInner(title, list, cls, icon, emptyText) + '</div>'; }
   function patternText(cur, len) {
     if (!cur.count) return '<span class="muted">선택한 기간에 기록된 운동이 없습니다.</span>';
     var perWeek = round(cur.days / len * 7, 1);
@@ -1967,7 +2040,290 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
   }
 
   /* =========================================================
-   * 화면 2: 기록하기 (내 운동 목록·세트별 중량·횟수·기구 사진)
+   * 화면 2: 기록하기 (체중·체지방률 등 몸 기록)
+   * ========================================================= */
+  var KEY_BODY = 'fitlog.body.v1';
+  var BODY_FIELDS = [
+    { k: 'weight', label: '체중', unit: 'kg', min: 20, max: 300, th: 0.3 },
+    { k: 'fat', label: '체지방률', unit: '%', min: 1, max: 70, th: 0.3 },
+    { k: 'muscle', label: '골격근량', unit: 'kg', min: 5, max: 100, th: 0.2 },
+    { k: 'waist', label: '허리둘레', unit: 'cm', min: 30, max: 200, th: 0.5 }
+  ];
+  var Body = {
+    items: [],
+    load: function () {
+      this.items = [];
+      if (!Store.available) return;
+      try {
+        var arr = JSON.parse(window.localStorage.getItem(KEY_BODY) || '[]');
+        if (!Array.isArray(arr)) throw new Error('not array');
+        var bad = 0, self = this;
+        arr.forEach(function (x) { var it = sanitizeBody(x); if (it) self.items.push(it); else bad++; });
+        if (bad) Store.notes.push('저장된 몸 기록 중 ' + bad + '건이 손상되어 불러오지 않았습니다.');
+      } catch (err) { Store.notes.push('저장된 몸 기록을 읽지 못했습니다. 백업 파일이 있다면 복원해 주세요.'); }
+    },
+    persist: function () {
+      if (!Store.available) return false;
+      try { window.localStorage.setItem(KEY_BODY, JSON.stringify(this.items)); return true; } catch (err) { return false; }
+    },
+    byId: function (id) { for (var i = 0; i < this.items.length; i++) if (this.items[i].id === id) return this.items[i]; return null; },
+    sorted: function () { return this.items.slice().sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; }); }
+  };
+  function bodyVal(f, v) { return fmt(v, 1) + f.unit; }
+  function bodyDiff(f, d) { return (d > 0 ? '+' : d < 0 ? '−' : '±') + fmt(Math.abs(d), 1) + (f.unit === '%' ? '%p' : f.unit); }
+  function validateBody(d, opts) {
+    var e = {}, it = {}, any = false;
+    it.date = typeof d.date === 'string' ? d.date.trim() : '';
+    if (!isValidISO(it.date)) e.date = '올바른 날짜를 입력하세요.';
+    else if (!(opts && opts.allowFuture) && it.date > todayISO()) e.date = '미래 날짜는 기록할 수 없습니다.';
+    BODY_FIELDS.forEach(function (f) {
+      it[f.k] = null;
+      var n = toNum(d[f.k]);
+      if (n == null) return;
+      if (!isFinite(n)) { e[f.k] = '숫자를 입력하세요.'; return; }
+      if (n < f.min || n > f.max) { e[f.k] = f.min + '~' + f.max + f.unit + ' 사이로 입력하세요.'; return; }
+      it[f.k] = round(n, 1); any = true;
+    });
+    if (!any && !BODY_FIELDS.some(function (f) { return e[f.k]; })) e.any = '체중·체지방률·골격근량·허리둘레 중 한 가지 이상 입력하세요.';
+    it.memo = typeof d.memo === 'string' ? d.memo.trim() : '';
+    if (it.memo.length > 200) e.memo = '메모는 200자 이내로 입력하세요.';
+    return { ok: !Object.keys(e).length, errors: e, item: it };
+  }
+  function sanitizeBody(x, allowNewId) {
+    if (!x || typeof x !== 'object') return null;
+    var res = validateBody(x, { allowFuture: true });
+    if (!res.ok) return null;
+    var id = typeof x.id === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(x.id) ? x.id : (allowNewId ? newId() : null);
+    if (!id) return null;
+    var it = res.item;
+    it.id = id; it.createdAt = posNum(x.createdAt) || Date.now(); it.updatedAt = posNum(x.updatedAt) || it.createdAt;
+    return it;
+  }
+  // 항목별 통계: 측정값 목록, 처음·마지막·최저·최고·평균
+  function bodyStats(list, k) {
+    var pts = list.filter(function (x) { return x[k] != null; }).map(function (x) { return { date: x.date, value: x[k] }; });
+    var st = { pts: pts, n: pts.length };
+    if (!pts.length) return st;
+    st.first = pts[0]; st.last = pts[pts.length - 1]; st.min = pts[0]; st.max = pts[0]; var sum = 0;
+    pts.forEach(function (p) { sum += p.value; if (p.value < st.min.value) st.min = p; if (p.value > st.max.value) st.max = p; });
+    st.avg = sum / pts.length;
+    return st;
+  }
+
+  // 날짜 비율로 x 위치를 잡는 꺾은선 (측정 간격이 불규칙해도 실제 시간 흐름대로 표시)
+  function trendChart(el, pts, opts) {
+    var W = boxWidth(el), H = opts.height || 200, L = 48, R = 18, T = 22, B = 26, iw = W - L - R, ih = H - T - B;
+    var vals = pts.map(function (p) { return p.value; }), lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+    var padv = Math.max((hi - lo) * 0.2, 0.5); lo -= padv; hi += padv;
+    var t0 = parseISO(opts.from || pts[0].date).getTime(), t1 = parseISO(opts.to || pts[pts.length - 1].date).getTime();
+    if (t1 <= t0) t1 = t0 + 86400000;
+    var X = function (d) { return L + (parseISO(d).getTime() - t0) / (t1 - t0) * iw; };
+    var Y = function (v) { return T + ih - (v - lo) / (hi - lo) * ih; };
+    var s = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(opts.aria) + '">';
+    for (var i = 0; i <= 4; i++) {
+      var y = T + ih - ih * i / 4;
+      s += '<line class="grid-l" x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '"/>';
+      s += '<text x="' + (L - 8) + '" y="' + (y + 4) + '" text-anchor="end">' + fmt(lo + (hi - lo) * i / 4, 1) + '</text>';
+    }
+    var f0 = toISO(new Date(t0)), f1 = toISO(new Date(t1)), fm = toISO(new Date((t0 + t1) / 2));
+    [[f0, 'start'], [fm, 'middle'], [f1, 'end']].forEach(function (a) { s += '<text x="' + X(a[0]).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="' + a[1] + '">' + esc(md(a[0])) + '</text>'; });
+    var line = pts.map(function (p) { return X(p.date).toFixed(1) + ',' + Y(p.value).toFixed(1); }).join(' ');
+    if (pts.length > 1) s += '<polyline class="line" points="' + line + '"/>';
+    pts.forEach(function (p) { s += '<circle class="pt" cx="' + X(p.date).toFixed(1) + '" cy="' + Y(p.value).toFixed(1) + '" r="4"><title>' + esc(md(p.date) + ' ' + fmt(p.value, 1) + opts.unit) + '</title></circle>'; });
+    var st = bodyStats(pts.map(function (p) { var o = { date: p.date }; o.v = p.value; return o; }), 'v');
+    [st.last, st.min, st.max].filter(function (p, i, a) { return a.indexOf(p) === i; }).forEach(function (p) {
+      var x = Math.min(Math.max(X(p.date), L + 16), W - R - 4), up = p === st.min && p !== st.max;
+      s += '<text class="val" x="' + x.toFixed(1) + '" y="' + (up ? Y(p.value) + 18 : Math.max(Y(p.value) - 10, 12)).toFixed(1) + '" text-anchor="' + (p === st.last ? 'end' : 'middle') + '">' + fmt(p.value, 1) + '</text>';
+    });
+    el.innerHTML = s + '</svg>' + srTable(opts.aria, opts.colName || '값', pts.map(function (p) { return { label: md(p.date), title: p.date, value: p.value, valueText: fmt(p.value, 1) + opts.unit }; }));
+  }
+
+  // 입력 폼
+  var bodyEditing = null;
+  function bodyRead() {
+    var d = { date: $('#b-date').value, memo: $('#b-memo').value };
+    BODY_FIELDS.forEach(function (f) { d[f.k] = $('#b-' + f.k).value; });
+    return d;
+  }
+  function bodyShowErrors(e) {
+    ['date', 'weight', 'fat', 'muscle', 'waist', 'memo'].forEach(function (k) {
+      var el = $('#be-' + k), inp = $('#b-' + k);
+      el.textContent = e[k] || '';
+      if (e[k]) { inp.setAttribute('aria-invalid', 'true'); inp.setAttribute('aria-describedby', 'be-' + k); }
+      else { inp.removeAttribute('aria-invalid'); inp.removeAttribute('aria-describedby'); }
+    });
+    $('#b-err').textContent = e.any || '';
+  }
+  function bodyReset() {
+    $('#body-form').reset();
+    $('#b-date').value = todayISO(); $('#b-date').max = todayISO();
+    bodyEditing = null;
+    $('#body-form-title').textContent = '몸 기록하기';
+    $('#b-cancel').hidden = true;
+    $('#b-save-text').textContent = '기록 저장';
+    bodyShowErrors({});
+  }
+  function bodyEdit(id) {
+    var it = Body.byId(id); if (!it) return;
+    bodyReset();
+    bodyEditing = id;
+    if (it.date > todayISO()) $('#b-date').removeAttribute('max');
+    $('#b-date').value = it.date;
+    BODY_FIELDS.forEach(function (f) { $('#b-' + f.k).value = it[f.k] == null ? '' : it[f.k]; });
+    $('#b-memo').value = it.memo || '';
+    $('#body-form-title').textContent = '몸 기록 수정 · ' + md(it.date);
+    $('#b-cancel').hidden = false;
+    $('#b-save-text').textContent = '수정 내용 저장';
+    $('#body-form').scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+  function bodySubmit(ev) {
+    ev.preventDefault();
+    var d = bodyRead(), orig = bodyEditing ? Body.byId(bodyEditing) : null;
+    var res = validateBody(d, { allowFuture: !!(orig && orig.date === d.date) });
+    BODY_FIELDS.forEach(function (f) { var inp = $('#b-' + f.k); if (inp.validity && inp.validity.badInput) { res.errors[f.k] = '숫자를 입력하세요.'; delete res.errors.any; res.ok = false; } });
+    bodyShowErrors(res.errors);
+    if (!res.ok) { toast('입력값을 확인해 주세요.', 'error'); var first = $('#body-form [aria-invalid="true"]'); if (first) first.focus(); return; }
+    var it = res.item, now = Date.now();
+    var same = Body.items.filter(function (x) { return x.date === it.date && x.id !== bodyEditing; })[0];
+    var commit = function () {
+      // 같은 날짜 기록에 더할 때는 비워 둔 항목의 기존 값을 유지
+      if (same) { BODY_FIELDS.forEach(function (f) { if (it[f.k] == null) it[f.k] = same[f.k]; }); if (!it.memo) it.memo = same.memo; }
+      var prev = Body.items.slice(), keepId = bodyEditing || (same ? same.id : newId()), old = Body.byId(keepId);
+      it.id = keepId; it.createdAt = old ? old.createdAt : now; it.updatedAt = now;
+      Body.items = Body.items.filter(function (x) { return x.id !== keepId && !(same && x.id === same.id); }).concat([it]);
+      if (!Body.persist()) { Body.items = prev; toast('몸 기록을 저장하지 못했습니다. 브라우저 저장 공간을 확인하고 JSON 백업을 받아 두세요.', 'error'); return; }
+      toast((bodyEditing || same ? '몸 기록을 고쳤습니다' : '몸 기록을 저장했습니다') + ' (' + md(it.date) + ').');
+      bodyReset(); renderBody();
+    };
+    if (same) {
+      modal('같은 날짜의 기록이 있습니다', fullDate(it.date) + '에 이미 몸 기록이 있습니다. 입력한 항목은 새 값으로 바꾸고, 비워 둔 항목은 기존 값을 그대로 둡니다.', [
+        { label: '취소', value: false }, { label: '합쳐서 저장', value: true, kind: 'primary' }
+      ]).then(function (yes) { if (yes) commit(); });
+    } else commit();
+  }
+  function bodyDelete(id) {
+    var it = Body.byId(id); if (!it) return;
+    modal('몸 기록 삭제', fullDate(it.date) + ' 기록을 삭제합니다. 되돌릴 수 없습니다.', [
+      { label: '취소', value: false }, { label: '삭제', value: true, kind: 'danger' }
+    ]).then(function (yes) {
+      if (!yes) return;
+      var prev = Body.items.slice();
+      Body.items = Body.items.filter(function (x) { return x.id !== id; });
+      if (!Body.persist()) { Body.items = prev; toast('삭제 내용을 저장하지 못했습니다.', 'error'); return; }
+      if (bodyEditing === id) bodyReset();
+      toast('삭제했습니다.'); renderBody();
+    });
+  }
+  function renderBody() {
+    var list = Body.sorted(), latest = $('#body-latest');
+    $('#b-date').max = bodyEditing ? '' : todayISO();
+    if (!bodyEditing) $('#b-date').max = todayISO();
+    if (!list.length) {
+      latest.innerHTML = '<div class="card-h"><h3>최근 기록</h3></div><div class="chart-empty" style="min-height:140px">아직 몸 기록이 없습니다.<br>체중, 체지방률 등을 기록하면<br>변화가 분석 화면에 표시됩니다.</div>';
+    } else {
+      var last = list[list.length - 1];
+      var rows = BODY_FIELDS.map(function (f) {
+        var st = bodyStats(list, f.k); if (!st.n) return '';
+        var lp = st.last, pp = st.n > 1 ? st.pts[st.n - 2] : null;
+        return '<div class="row"><span class="muted">' + esc(f.label) + '</span><span><b>' + esc(bodyVal(f, lp.value)) + '</b>' +
+          (lp.date !== last.date ? ' <span class="faint">(' + esc(md(lp.date)) + ')</span>' : '') +
+          (pp ? '<div class="bd">직전 ' + esc(md(pp.date)) + ' 대비 ' + esc(bodyDiff(f, round(lp.value - pp.value, 1))) + '</div>' : '') + '</span></div>';
+      }).join('');
+      latest.innerHTML = '<div class="card-h"><h3>최근 기록</h3><span class="hint">' + esc(fullDate(last.date)) + '</span></div><div class="preview">' + rows + '</div>' +
+        '<div class="chart-box mt" id="body-mini" style="min-height:0"></div>' +
+        '<p class="faint" style="font-size:12.5px;margin:10px 0 0">같은 시간대(예: 아침 공복)에 같은 기기로 재면 변화를 비교하기 좋습니다.</p>';
+      var wpts = bodyStats(list.filter(function (x) { return x.date >= addDays(todayISO(), -89); }), 'weight').pts;
+      if (wpts.length >= 2) trendChart($('#body-mini'), wpts, { aria: '최근 90일 체중 변화 꺾은선 그래프', unit: 'kg', height: 150, colName: '체중(kg)' });
+      else $('#body-mini').innerHTML = '';
+    }
+    $('#body-count').textContent = list.length ? list.length + '건' : '';
+    var box = $('#body-table');
+    if (!list.length) { box.innerHTML = '<div class="chart-empty" style="min-height:90px">기록이 없습니다.</div>'; return; }
+    box.innerHTML = '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>날짜</th>' + BODY_FIELDS.map(function (f) { return '<th>' + esc(f.label) + '</th>'; }).join('') + '<th>메모</th><th><span class="sr-only">관리</span></th></tr></thead><tbody>' +
+      list.slice().reverse().map(function (it) {
+        return '<tr><td data-label="날짜" class="num">' + esc(it.date) + '</td>' +
+          BODY_FIELDS.map(function (f) { return '<td data-label="' + esc(f.label) + '" class="num">' + (it[f.k] == null ? '–' : esc(bodyVal(f, it[f.k]))) + '</td>'; }).join('') +
+          '<td data-label="메모"><span class="memo" style="margin:0">' + esc(it.memo || '–') + '</span></td>' +
+          '<td class="c-acts"><div class="acts"><button class="btn sm" type="button" data-body-edit="' + esc(it.id) + '">' + ICONS.edit + '수정</button><button class="btn sm danger" type="button" data-body-del="' + esc(it.id) + '" aria-label="' + esc(it.date + ' 몸 기록 삭제') + '">' + ICONS.trash + '삭제</button></div></td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+  function initBody() {
+    $('#body-form').addEventListener('submit', bodySubmit);
+    $('#b-cancel').addEventListener('click', bodyReset);
+    $('#view-log').addEventListener('click', function (e) {
+      var b;
+      if ((b = e.target.closest('[data-body-edit]'))) { bodyEdit(b.getAttribute('data-body-edit')); return; }
+      if ((b = e.target.closest('[data-body-del]'))) { bodyDelete(b.getAttribute('data-body-del')); return; }
+    });
+    bodyReset();
+  }
+
+  // 분석 화면: 신체 변화
+  var anaBodyField = 'weight';
+  function bodyAnalysisHtml(rg, len, cur) {
+    var head = '<div class="card mt" id="a-body-card"><div class="card-h" style="flex-wrap:wrap"><h2>신체 변화</h2><span class="hint">' + esc(rg.from + ' ~ ' + rg.to) + '</span></div>';
+    var all = Body.sorted();
+    if (!all.length) return head + '<div class="chart-empty" style="min-height:120px"><div>아직 몸 기록이 없습니다.<br><a class="btn sm primary mt" href="#log">' + ICONS.scale + '기록하기에서 체중 기록</a></div></div></div>';
+    var list = all.filter(function (x) { return x.date >= rg.from && x.date <= rg.to; });
+    var prevList = all.filter(function (x) { return x.date >= addDays(rg.from, -len) && x.date < rg.from; });
+    var avail = BODY_FIELDS.filter(function (f) { return bodyStats(list, f.k).n; });
+    if (avail.length && !avail.some(function (f) { return f.k === anaBodyField; })) anaBodyField = avail[0].k;
+    var html = head;
+    if (avail.length) {
+      html += '<div class="body-kpis">' + avail.map(function (f) {
+        var st = bodyStats(list, f.k);
+        var d = st.n > 1 ? '<div class="bd">기간 처음 대비 ' + esc(bodyDiff(f, round(st.last.value - st.first.value, 1))) + '</div>' : '<div class="bd">기간 내 1번 측정</div>';
+        return '<div class="bk"><div class="l">' + esc(f.label) + '</div><div class="v">' + esc(fmt(st.last.value, 1)) + '<small>' + esc(f.unit) + '</small></div>' + d + '<div class="faint" style="font-size:12px">' + st.n + '회 측정 · 마지막 ' + esc(md(st.last.date)) + '</div></div>';
+      }).join('') + '</div>';
+      html += '<div class="seg mt" role="radiogroup" aria-label="그래프 항목">' + avail.map(function (f) {
+        return '<label><input type="radio" name="a-bf" value="' + f.k + '"' + (f.k === anaBodyField ? ' checked' : '') + '><span>' + esc(f.label) + '</span></label>';
+      }).join('') + '</div><div class="chart-box mt" id="a-body-chart"></div>';
+    }
+    html += '<ul class="fb-list fb-next mt">' + bodyInsights(rg, len, cur, list, prevList, all).map(function (t) { return '<li>' + ICONS.info + '<span>' + esc(t) + '</span></li>'; }).join('') + '</ul>';
+    html += '<div class="disclaimer"><span data-icon="info">' + ICONS.info + '</span><span>측정 시간대·기기·수분 상태에 따라 값이 달라질 수 있습니다. 기록된 숫자의 변화를 보여 줄 뿐 의학적 판단이 아닙니다.</span></div></div>';
+    return html;
+  }
+  function renderBodyChart(rg) {
+    var el = $('#a-body-chart'); if (!el) return;
+    var f = BODY_FIELDS.filter(function (x) { return x.k === anaBodyField; })[0];
+    var st = bodyStats(Body.sorted().filter(function (x) { return x.date >= rg.from && x.date <= rg.to; }), f.k);
+    if (st.n >= 2) trendChart(el, st.pts, { aria: rg.from + '부터 ' + rg.to + '까지 ' + f.label + ' 변화 꺾은선 그래프', unit: f.unit, from: rg.from, to: rg.to, height: 220, colName: f.label + '(' + f.unit + ')' });
+    else el.innerHTML = '<div class="chart-empty" style="min-height:110px">변화를 그래프로 보려면 이 기간에 ' + esc(f.label) + ' 기록이 2번 이상 필요합니다.</div>';
+  }
+  // 규칙 기반 신체 변화 분석 (기록된 수치만 서술, 판단·처방 없음)
+  function bodyInsights(rg, len, cur, list, prevList, all) {
+    var out = [];
+    if (!list.length) out.push('이 기간(' + md(rg.from) + '~' + md(rg.to) + ')에는 몸 기록이 없습니다.');
+    var dirs = [];
+    BODY_FIELDS.forEach(function (f) {
+      var st = bodyStats(list, f.k);
+      if (!st.n) return;
+      if (st.n < 2) { out.push(f.label + ': 이 기간에 1번 기록했습니다(' + md(st.last.date) + ' ' + bodyVal(f, st.last.value) + '). 변화를 보려면 2번 이상 기록이 필요합니다.'); return; }
+      var diff = round(st.last.value - st.first.value, 1), days = diffDays(st.first.date, st.last.date);
+      var s = f.label + ' ' + bodyVal(f, st.first.value) + ' → ' + bodyVal(f, st.last.value) + ' (' + bodyDiff(f, diff) + ', ' + md(st.first.date) + '~' + md(st.last.date) + ', ' + st.n + '회 측정)';
+      if (days >= 7) s += ', 주 평균 ' + bodyDiff(f, round(diff / days * 7, 2)).replace(/(\.\d)\d/, '$1');
+      if (st.max.value !== st.min.value) s += '. 최저 ' + bodyVal(f, st.min.value) + '(' + md(st.min.date) + '), 최고 ' + bodyVal(f, st.max.value) + '(' + md(st.max.date) + ')';
+      out.push(s + '.');
+      var ps = bodyStats(prevList, f.k);
+      if (ps.n) out.push(f.label + ' 기간 평균 ' + bodyVal(f, st.avg) + ' · 직전 같은 기간 평균 ' + bodyVal(f, ps.avg) + ' 대비 ' + bodyDiff(f, round(st.avg - ps.avg, 1)) + '.');
+      var dv = st.last.value - st.first.value;
+      dirs.push(f.label + ' ' + (Math.abs(dv) <= f.th ? '비슷함' : dv > 0 ? '증가' : '감소'));
+    });
+    if (dirs.length >= 2) out.push('함께 보기: ' + dirs.join(' · ') + ' (작은 차이는 비슷함으로 표시)');
+    if (list.length) {
+      var ex = '같은 기간 운동 기록: ' + cur.days + '일';
+      if (cur.minutes) ex += ' · ' + fmt(cur.minutes) + '분';
+      if (cur.volume) ex += ' · 근력 볼륨 ' + fmt(cur.volume, 0) + 'kg';
+      if (cur.byType.cardio.minutes) ex += ' · 유산소 ' + fmt(cur.byType.cardio.minutes) + '분';
+      out.push(ex + '.');
+    }
+    var lastAll = all[all.length - 1], gap = diffDays(lastAll.date, todayISO());
+    if (gap >= 7) out.push('마지막 몸 기록은 ' + gap + '일 전(' + md(lastAll.date) + ')입니다.');
+    return out;
+  }
+
+  /* =========================================================
+   * 화면 2-2: 내 운동 (내 운동 목록·세트별 중량·횟수·기구 사진)
    * ========================================================= */
   var KEY_LIB = 'fitlog.exercises.v1';
   var PHOTO_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/;
@@ -2634,11 +2990,11 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
   }
   function woAddHtml() {
     var names = recentNames(10);
-    return '<div class="card mt"><div class="card-h" style="flex-wrap:wrap"><h2>운동 추가</h2><span class="hint">내 운동(기록하기)에 저장된 세트별 중량·횟수를 불러옵니다</span></div>' +
+    return '<div class="card mt"><div class="card-h" style="flex-wrap:wrap"><h2>운동 추가</h2><span class="hint">내 운동에 저장된 세트별 중량·횟수를 불러옵니다</span></div>' +
       (names.length ? '<div class="chips" role="group" aria-label="운동 바로 추가">' + names.map(function (n) {
         return '<button class="chip' + (n.lib ? ' lib' : '') + '" type="button" data-wo="quick" data-name="' + esc(n.name) + '"' + (n.lib ? ' data-lib="' + esc(n.lib.id) + '"' : '') + '>' +
           (n.lib && n.lib.photo ? '<img src="' + esc(n.lib.photo) + '" alt="">' : '+ ') + esc(n.name) + '</button>';
-      }).join('') + '</div>' : '<p class="faint" style="margin:0;font-size:13.5px">기록하기 화면에서 자주 하는 운동을 저장해 두면 여기서 한 번에 불러올 수 있습니다.</p>') +
+      }).join('') + '</div>' : '<p class="faint" style="margin:0;font-size:13.5px">내 운동 화면에서 자주 하는 운동을 저장해 두면 여기서 한 번에 불러올 수 있습니다.</p>') +
       '<form class="wo-add' + (names.length ? ' mt' : '') + '" id="wo-add" novalidate autocomplete="off">' +
       '<div class="field f-name"><label for="wo-name">운동명</label><input class="input" id="wo-name" maxlength="40" placeholder="예: 스쿼트" list="name-suggest"></div>' +
       '<div class="field"><label for="wo-type">종류</label><select class="input" id="wo-type">' + TYPE_KEYS.map(function (k) { return '<option value="' + k + '">' + esc(TYPES[k].short) + '</option>'; }).join('') + '</select></div>' +
@@ -2682,7 +3038,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       return '<div class="rv-item"><div><div class="name">' + esc(x.name) + '</div><div class="detail">' + esc(info) + '</div></div>' + (skip ? '' : minField + distField) + '</div>';
     }).join('');
     return '<div class="card"><div class="card-h" style="flex-wrap:wrap"><h2>운동 마무리</h2><span class="hint">' + esc(fullDate(s.date)) + ' · 시작 후 ' + clock(Date.now() - s.startedAt) + '</span></div>' +
-      '<p class="muted" style="margin:0 0 4px;font-size:14px">완료한 세트만 세트별 중량·횟수 그대로 기록됩니다. 근력 운동 시간은 세트 완료 시각으로 추정한 값이니 필요하면 고쳐 주세요. 저장하면 <b>내 운동(기록하기)</b>의 세트도 오늘 한 값으로 갱신됩니다.</p>' +
+      '<p class="muted" style="margin:0 0 4px;font-size:14px">완료한 세트만 세트별 중량·횟수 그대로 기록됩니다. 근력 운동 시간은 세트 완료 시각으로 추정한 값이니 필요하면 고쳐 주세요. 저장하면 <b>내 운동</b>의 세트도 오늘 한 값으로 갱신됩니다.</p>' +
       (items || '<p class="faint">추가한 운동이 없습니다.</p>') +
       '<div class="err mt" id="wo-review-err" role="alert"></div>' +
       '<div class="form-actions"><button class="btn danger" type="button" data-wo="discard">기록하지 않고 종료</button><button class="btn" type="button" data-wo="resume">계속 운동하기</button>' +
@@ -2807,7 +3163,8 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
   var VIEWS = {
     workout: { title: '운동하기', sub: '세트를 체크하면 휴식 타이머가 자동으로 시작됩니다', render: renderWorkout },
     dashboard: { title: '대시보드', sub: '이번 주 운동 현황을 한눈에 확인하세요', render: renderDashboard },
-    log: { title: '기록하기', sub: '내가 하는 운동과 세트별 중량·횟수, 기구 사진을 저장해 두세요', render: renderLib },
+    log: { title: '기록하기', sub: '체중·체지방률 등 몸 상태를 기록하세요', render: renderBody },
+    exercises: { title: '내 운동', sub: '자주 하는 운동의 세트별 중량·횟수와 기구 사진을 저장·수정합니다', render: renderLib },
     edit: { title: '운동 기록 입력', sub: '지난 운동을 직접 기록하거나 저장된 기록을 고칩니다', render: function () { $('#view-title').textContent = editingId ? '운동 기록 수정' : '운동 기록 직접 입력'; if (!editingId) form.date.max = todayISO(); renderPreview(); } },
     records: { title: '기록 조회', sub: '기록 검색·수정·삭제와 백업', render: renderRecords },
     analysis: { title: '분석 및 피드백', sub: '기록 데이터를 기준으로 계산한 규칙 기반 분석', render: function () { $('#a-from').max = todayISO(); $('#a-to').max = todayISO(); renderAnalysis(); } }
@@ -2845,7 +3202,9 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
 
     Store.init();
     Lib.load();
+    Body.load();
     initLib();
+    initBody();
     woLoad();
     if (WO.session) {
       // 닫혀 있는 동안 1분 넘게 지난 휴식은 알림 없이 종료 처리
@@ -2863,6 +3222,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       var v = currentView();
       if (v === 'dashboard') renderDashCharts();
       else if (v === 'analysis') renderAnalysis();
+      else if (v === 'log') renderBody();
     }, 160));
     var wb = $('#wo-body');
     wb.addEventListener('click', onWoClick);
@@ -2924,6 +3284,10 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
         renderAnalysis();
       });
     });
+    $('#analysis-body').addEventListener('change', function (e) {
+      if (e.target.name !== 'a-bf') return;
+      anaBodyField = e.target.value; renderBodyChart(getRange());
+    });
     $('#a-apply').addEventListener('click', function () {
       var f = $('#a-from').value, t = $('#a-to').value, err = '';
       if (!isValidISO(f) || !isValidISO(t)) err = '시작일과 종료일을 모두 입력하세요.';
@@ -2944,6 +3308,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     // 다른 탭에서 기록이 바뀌면 동기화
     window.addEventListener('storage', function (e) {
       if (e.key === KEY_LIB) { Lib.load(); renderCurrent(); return; }
+      if (e.key === KEY_BODY) { Body.load(); renderCurrent(); return; }
       if (e.key === KEY_WORKOUT) {
         woLoad();
         if (WO.session) woStartLoop(); else woStopLoop();
