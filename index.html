@@ -161,6 +161,11 @@ main{min-width:0;padding:28px 36px 48px;max-width:1280px;width:100%}
 .field label .opt{color:var(--faint);font-weight:500;margin-left:4px;font-size:12px}
 .input,select.input,textarea.input{width:100%;height:46px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);transition:border-color .15s,background .15s}
 textarea.input{height:auto;min-height:86px;padding:12px 14px;resize:vertical}
+/* 날짜 칸: 휴대폰(특히 iPhone Safari)의 기본 날짜 입력이 고유 최소 너비로 카드 밖으로 튀어나가지 않게 */
+input[type="date"].input{display:block;min-width:0;-webkit-min-logical-width:0;max-width:100%;-webkit-appearance:none;appearance:none;line-height:44px;text-align:left}
+input[type="date"].input::-webkit-date-and-time-value{text-align:left;margin:0}
+input[type="date"].input::-webkit-datetime-edit{padding:0}
+.custom-range input[type="date"].input{flex:1 1 130px;width:auto;line-height:36px}
 .input:hover{border-color:#3A3A40}
 .input:focus{outline:none;border-color:var(--green);background:#1F1F23}
 .input[aria-invalid="true"]{border-color:var(--danger)}
