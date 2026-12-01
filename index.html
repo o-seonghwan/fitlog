@@ -334,6 +334,13 @@ input[type="date"].input::-webkit-datetime-edit{padding:0}
 .chk[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:#04170A}
 .ex-acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 .ex-acts .grow{flex:1}
+.tm-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.tm-set{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.tm-set .input{width:72px;height:40px;text-align:center;padding:0 6px;font-variant-numeric:tabular-nums}
+.tm-set span{font-size:13px;color:var(--muted)}
+.tm-sub{font-size:12.5px;color:var(--muted);margin:-6px 0 10px}
+.card.ex.done-flash{animation:flash .5s ease 4}
+.ex .big-clock.cd{color:var(--green-hi)}
 .ex .big-clock{font-size:40px;font-weight:800;letter-spacing:-1px;font-variant-numeric:tabular-nums;margin:2px 0 10px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);font-size:13.5px;font-weight:600;cursor:pointer;color:var(--text);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1106,7 +1113,8 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     ['불가리안 스플릿 스쿼트', '스플릿스쿼트', '대퇴사두근,둔근', '햄스트링,내전근'], ['레그 익스텐션', '', '대퇴사두근', ''],
     ['레그 컬', '라잉레그컬|시티드레그컬', '햄스트링', '종아리'], ['힙 쓰러스트', '글루트브릿지|힙브릿지', '둔근', '햄스트링'],
     ['힙 어브덕션', '어브덕션', '둔근', ''], ['힙 어덕션', '어덕션|이너타이', '내전근', ''], ['카프 레이즈', '', '종아리', ''], ['굿모닝', '', '햄스트링,척추기립근', '둔근'],
-    ['크런치', '싯업|윗몸일으키기', '복근', ''], ['레그 레이즈', '', '복근', ''], ['행잉 레그 레이즈', '', '복근', '전완근'], ['플랭크', '', '복근', '복사근,척추기립근'],
+    ['크런치', '싯업|윗몸일으키기', '복근', ''], ['레그 레이즈', '', '복근', ''], ['행잉 레그 레이즈', '', '복근', '전완근'], ['플랭크', '', '복근', '복사근,척추기립근', '코어', 'other'], ['사이드 플랭크', '', '복사근', '복근', '코어', 'other'],
+    ['월 싯', '벽스쿼트|월스쿼트', '대퇴사두근', '둔근', '하체', 'other'], ['데드 행', '매달리기', '전완근', '광배근', '등', 'other'],
     ['러시안 트위스트', '', '복사근', '복근'], ['케이블 우드찹', '우드찹', '복사근', '복근'],
     ['버피', '', '대퇴사두근,대흉근', '전면삼각근,복근', '전신'], ['케틀벨 스윙', '', '둔근,햄스트링', '척추기립근,전완근', '전신']
   ];
@@ -3342,7 +3350,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     it.memo = typeof d.memo === 'string' ? d.memo.trim() : '';
     if (it.memo.length > 200) e.push('메모는 200자 이내로 입력하세요.');
     it.photo = typeof d.photo === 'string' && d.photo.length <= 700000 && PHOTO_RE.test(d.photo) ? d.photo : '';
-    it.muscles = d.type === 'strength' || d.type == null ? cleanMuscles(d.muscles) : null;
+    it.muscles = d.type === 'strength' || d.type === 'other' || d.type == null ? cleanMuscles(d.muscles) : null;
     if (!it.muscles) delete it.muscles;
     it.sets = []; it.duration = null; it.distance = null;
     if (it.type === 'strength') {
@@ -3351,6 +3359,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     } else {
       var du = optNum(d.duration, LIMITS.duration); if (du.err) e.push('운동 시간: ' + du.err); else it.duration = du.v;
       if (it.type === 'cardio') { var di = optNum(d.distance, LIMITS.distance); if (di.err) e.push('이동 거리: ' + di.err); else it.distance = di.v; }
+      if (d.tmode === 'cd') { it.tmode = 'cd'; it.target = clampTarget(d.target); }
     }
     return { ok: !e.length, errors: e, item: it };
   }
@@ -3655,7 +3664,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       var name = cleanName(e.name).slice(0, 40);
       if (!name || TYPE_KEYS.indexOf(e.type) < 0) return;
       var x = { id: safeId(e.id), name: name, type: e.type, bodyPart: BODY_PARTS.indexOf(e.bodyPart) >= 0 ? e.bodyPart : '', sets: [],
-        accMs: posNum(e.accMs) || 0, runAt: posNum(e.runAt), distance: shortStr(e.distance), minutes: shortStr(e.minutes), minAuto: e.minAuto === true, memo: typeof e.memo === 'string' ? e.memo.slice(0, 200) : '', muscles: cleanMuscles(e.muscles), condSet: e.condSet === 'fresh' || e.condSet === 'pre' ? e.condSet : null, libId: typeof e.libId === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(e.libId) ? e.libId : null };
+        accMs: posNum(e.accMs) || 0, runAt: posNum(e.runAt), distance: shortStr(e.distance), minutes: shortStr(e.minutes), minAuto: e.minAuto === true, memo: typeof e.memo === 'string' ? e.memo.slice(0, 200) : '', muscles: cleanMuscles(e.muscles), tmode: e.tmode === 'cd' ? 'cd' : 'sw', target: clampTarget(e.target), cdAcc: Math.max(0, Number(e.cdAcc) || 0), rounds: Math.min(999, Math.max(0, Math.floor(Number(e.rounds) || 0))), condSet: e.condSet === 'fresh' || e.condSet === 'pre' ? e.condSet : null, libId: typeof e.libId === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(e.libId) ? e.libId : null };
       if (x.type === 'strength') (Array.isArray(e.sets) ? e.sets : []).slice(0, LIMITS.sets).forEach(function (st) {
         if (!st || typeof st !== 'object') return;
         var done = st.done === true;
@@ -3729,7 +3738,8 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
   function pauseSession() {
     var s = WO.session; if (!s || woPaused(s)) return;
     var now = Date.now();
-    s.ex.forEach(function (x) { if (x.runAt) { x.accMs += now - x.runAt; x.runAt = null; x.resumeRun = true; } });
+    if (!Array.isArray(s.pauses)) s.pauses = [];
+    s.ex.forEach(function (x) { if (x.runAt) { stopRun(x, now); x.resumeRun = true; } });
     if (s.rest && !s.rest.fired && s.rest.endAt > now) s.restHold = { left: s.rest.endAt - now, total: s.rest.total, label: s.rest.label };
     s.rest = null; clearTimeout(woRestTimeout);
     s.pauses.push({ a: now, b: null });
@@ -3787,10 +3797,37 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
   }
 
   // 1초에 4번: 시계·타이머 숫자만 갱신
+  // 시간 운동: 스톱워치(sw, 올라감) 또는 타이머(cd, 정한 시간에서 내려감)
+  function clampTarget(v) { var n = Math.round(Number(v)); return isFinite(n) && n > 0 ? Math.min(10800, Math.max(5, n)) : 60; }
+  function runMs(x, now) { return x.runAt ? now - x.runAt : 0; }
+  function cdLeft(x, now) { return x.target * 1000 - x.cdAcc - runMs(x, now); }
+  function stopRun(x, now) {
+    if (!x.runAt) return;
+    var d = now - x.runAt;
+    if (x.tmode === 'cd') { d = Math.max(0, Math.min(d, x.target * 1000 - x.cdAcc)); x.cdAcc += d; }
+    x.accMs += d; x.runAt = null;
+  }
+  function timerText(x, now) { return x.tmode === 'cd' ? clock(Math.max(0, cdLeft(x, now)), true) : clock(x.accMs + runMs(x, now)); }
+  function cdFinish(x, now) {
+    var end = x.runAt ? Math.min(now, x.runAt + (x.target * 1000 - x.cdAcc)) : now;
+    stopRun(x, end);
+    x.cdAcc = 0; x.rounds = (x.rounds || 0) + 1;
+    woSave();
+    buzz([300, 120, 300, 120, 500]);
+    toast(x.name + ' ' + clock(x.target * 1000) + ' 완료!');
+    if (WO.prefs.notify && document.visibilityState !== 'visible' && 'Notification' in window && Notification.permission === 'granted') {
+      try { new Notification('FitLog · 타이머 끝', { body: x.name + ' ' + clock(x.target * 1000) + '이(가) 끝났습니다.', tag: 'fitlog-timer' }); } catch (err) { /* 미지원 */ }
+    }
+    if (currentView() === 'workout' && !WO.review) {
+      renderWorkout();
+      var c = document.getElementById('exc-' + x.id); if (c) { c.classList.remove('done-flash'); void c.offsetWidth; c.classList.add('done-flash'); }
+    }
+  }
   function woTick() {
     var s = WO.session;
     if (!s) { updateLiveBar(); return; }
     var now = Date.now(), r = s.rest;
+    s.ex.forEach(function (x) { if (x.runAt && x.tmode === 'cd' && cdLeft(x, now) <= 0) cdFinish(x, now); });
     if (r && !r.fired) {
       var left = r.endAt - now;
       if (left <= 0) restEnd();
@@ -3801,7 +3838,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       if (st.st !== woRestSt) renderRest(); else if ($('#wo-rest-t')) updateRest(st);
       $all('[data-timer]').forEach(function (t) {
         var x = findEx(t.getAttribute('data-timer'));
-        if (x) t.textContent = clock(x.accMs + (x.runAt ? now - x.runAt : 0));
+        if (x) t.textContent = timerText(x, now);
       });
     }
     updateLiveBar();
@@ -3820,7 +3857,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
 
   // 세션·운동·세트 조작
   function startSession() {
-    WO.session = { startedAt: Date.now(), date: todayISO(), ex: [], rest: null };
+    WO.session = { startedAt: Date.now(), date: todayISO(), ex: [], rest: null, cur: null, endedAt: null, pauses: [], restHold: null };
     WO.review = false;
     woSave(); woStartLoop(); woWake();
   }
@@ -3843,7 +3880,9 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     if (part == null || (lib && part === '')) part = src ? src.bodyPart : (part || '');
     var x = { id: newId(), name: lib ? lib.name : name, type: type, bodyPart: BODY_PARTS.indexOf(part) >= 0 ? part : '', sets: [], accMs: 0, runAt: null,
       distance: lib && lib.distance ? String(lib.distance) : '', minutes: '', minAuto: false, memo: lib && lib.memo ? lib.memo : '', libId: lib ? lib.id : null,
-      muscles: type === 'strength' ? cleanMuscles(musclesFor(lib ? lib.name : name, lib)) : null, condSet: null };
+      muscles: type === 'strength' || type === 'other' ? cleanMuscles(musclesFor(lib ? lib.name : name, lib)) : null, condSet: null,
+      tmode: lib && lib.tmode === 'cd' ? 'cd' : (type === 'other' ? 'cd' : 'sw'),
+      target: clampTarget(lib && lib.target ? lib.target : lib && lib.duration ? lib.duration * 60 : type === 'cardio' ? 1800 : 60), cdAcc: 0, rounds: 0 };
     if (type === 'strength') {
       var prev = lib && lib.type === 'strength' ? lib.sets : [];
       if (!lib && last && last.type === 'strength') last.recs.forEach(function (r) { prev = prev.concat(setsOf(r)); });
@@ -3892,8 +3931,9 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     if (x.type !== 'strength') return null;
     var t = exFirstAt(x), used = Object.create(null), parts = Object.create(null);
     s.ex.forEach(function (y) {
-      if (y === x || y.type !== 'strength') return;
-      if (!y.sets.some(function (st) { return st.done && st.at < t; })) return;
+      if (y === x) return;
+      if (y.type === 'strength') { if (!y.sets.some(function (st) { return st.done && st.at < t; })) return; }
+      else if (!(y.muscles && (y.accMs > 0 || y.runAt))) return;
       if (y.muscles) {
         y.muscles.p.forEach(function (k) { if (!used[k] || used[k].role !== '주동') used[k] = { by: y.name, role: '주동' }; });
         y.muscles.s.forEach(function (k) { if (!used[k]) used[k] = { by: y.name, role: '보조' }; });
@@ -3980,7 +4020,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       var lp = s.pauses[s.pauses.length - 1]; endAt = lp.a; lp.b = now;
       s.ex.forEach(function (x) { delete x.resumeRun; }); s.restHold = null;
     }
-    s.ex.forEach(function (x) { if (x.runAt) { x.accMs += now - x.runAt; x.runAt = null; } });
+    s.ex.forEach(function (x) { if (x.runAt) stopRun(x, now); });
     var est = estimateMs(s);
     s.ex.forEach(function (x) {
       if (x.minutes !== '' && !x.minAuto) return;
@@ -4032,13 +4072,14 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
         if (!p.err) upd.sets = p.sets;
       } else {
         var m = optNum(x.minutes, LIMITS.duration), d = optNum(x.distance, LIMITS.distance);
+        if (it && (x.tmode !== (it.tmode === 'cd' ? 'cd' : 'sw') || (x.tmode === 'cd' && it.target !== x.target))) { upd.tmode = x.tmode; upd.target = x.target; }
         if (!m.err && m.v != null) {
           upd.duration = m.v;
           if (x.type === 'cardio' && !d.err && d.v != null) upd.distance = d.v;
         }
       }
       if (it && memo !== (it.memo || '')) upd.memo = memo;
-      if (it && x.muscles && !it.muscles && x.type === 'strength') upd.muscles = x.muscles;
+      if (it && x.muscles && !it.muscles && (x.type === 'strength' || x.type === 'other')) upd.muscles = x.muscles;
       if (!Object.keys(upd).length) return;   // 한 것도, 바뀐 메모도 없음
       if (!it && !upd.sets && upd.duration == null) return;   // 새 운동은 실제로 했을 때만 추가
       if (it) {
@@ -4047,7 +4088,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
         copy.updatedAt = now;
         Lib.items = Lib.items.map(function (y) { return y.id === it.id ? copy : y; });
       } else {
-        var nw = sanitizeLib({ id: newId(), name: x.name, type: x.type, bodyPart: x.bodyPart, memo: memo, muscles: x.muscles, photo: '', sets: upd.sets || [], duration: upd.duration, distance: upd.distance, createdAt: now, updatedAt: now });
+        var nw = sanitizeLib({ id: newId(), name: x.name, type: x.type, bodyPart: x.bodyPart, memo: memo, muscles: x.muscles, tmode: x.tmode, target: x.target, photo: '', sets: upd.sets || [], duration: upd.duration, distance: upd.distance, createdAt: now, updatedAt: now });
         if (!nw) return;
         Lib.items = Lib.items.concat([nw]);
       }
@@ -4251,11 +4292,18 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
         '<button class="btn sm" type="button" data-wo="add-set" data-ex="' + id + '">+ 세트</button>' +
         '<button class="btn sm primary grow" type="button" data-wo="next" data-ex="' + id + '"' + (next < 0 ? ' disabled' : '') + '>' + (next < 0 ? (x.sets.length ? '모든 세트 완료' : '세트 없음') : ICONS.check + (next + 1) + '세트 완료') + '</button></div>';
     } else {
-      var running = !!x.runAt;
-      detail.push(running ? '측정 중' : x.accMs ? '일시정지' : '타이머로 시간 측정');
-      body = '<div class="big-clock" data-timer="' + id + '" role="timer">' + clock(x.accMs + (running ? Date.now() - x.runAt : 0)) + '</div>' +
+      var running = !!x.runAt, cd = x.tmode === 'cd', nowT = Date.now();
+      detail.push(running ? (cd ? '타이머 진행 중' : '측정 중') : x.accMs ? '멈춤' : cd ? '타이머' : '스톱워치');
+      var tmBtn = function (m, label) { return '<button class="chip' + (x.tmode === m ? ' on' : '') + '" type="button" data-wo="tmode" data-mode="' + m + '" data-ex="' + id + '" aria-pressed="' + (x.tmode === m) + '"' + (running ? ' disabled' : '') + '>' + label + '</button>'; };
+      var tMin = Math.floor(x.target / 60), tSec = x.target % 60;
+      body = '<div class="tm-row" role="group" aria-label="시간 재는 방식">' + tmBtn('sw', '스톱워치') + tmBtn('cd', '타이머') + '</div>' +
+        (cd ? '<div class="tm-set"><input class="input" type="number" inputmode="numeric" min="0" max="180" step="1" aria-label="타이머 분" data-wo-in="tmin" data-ex="' + id + '" value="' + tMin + '"' + (running ? ' disabled' : '') + '><span>분</span>' +
+          '<input class="input" type="number" inputmode="numeric" min="0" max="59" step="5" aria-label="타이머 초" data-wo-in="tsec" data-ex="' + id + '" value="' + tSec + '"' + (running ? ' disabled' : '') + '><span>초</span>' +
+          (running ? '' : [30, 60, 120, 300, 600].map(function (sec) { return '<button class="chip' + (x.target === sec ? ' on' : '') + '" type="button" data-wo="tpre" data-sec="' + sec + '" data-ex="' + id + '">' + restLabel(sec) + '</button>'; }).join('')) + '</div>' : '') +
+        '<div class="big-clock' + (cd ? ' cd' : '') + '" data-timer="' + id + '" role="timer">' + timerText(x, nowT) + '</div>' +
+        (cd && (x.rounds || x.accMs) ? '<div class="tm-sub">완료 ' + (x.rounds || 0) + '회 · 지금까지 ' + clock(x.accMs + runMs(x, nowT)) + '</div>' : '') +
         (x.type === 'cardio' ? '<div class="field"><label for="d-' + id + '">이동 거리<span class="opt">선택</span></label><div class="unit-wrap"><input class="input" id="d-' + id + '" type="number" inputmode="decimal" min="0" step="any" placeholder="0" data-wo-in="dist" data-ex="' + id + '" value="' + esc(x.distance) + '"><span class="unit">km</span></div></div>' : '') +
-        '<div class="ex-acts"><button class="btn sm grow' + (running ? '' : ' primary') + '" type="button" data-wo="timer" data-ex="' + id + '">' + (running ? ICONS.pause + '일시정지' : ICONS.play + (x.accMs ? '계속' : '시작')) + '</button>' +
+        '<div class="ex-acts"><button class="btn sm grow' + (running ? '' : ' primary') + '" type="button" data-wo="timer" data-ex="' + id + '">' + (running ? ICONS.pause + '일시정지' : ICONS.play + (cd ? (x.cdAcc ? '계속' : x.rounds ? '한 번 더' : '시작') : (x.accMs ? '계속' : '시작'))) + '</button>' +
         (x.accMs || running ? '<button class="btn sm" type="button" data-wo="timer-reset" data-ex="' + id + '">초기화</button>' : '') + '</div>';
     }
     var fin = !isCur && exFinished(x, WO.session);
@@ -4263,8 +4311,8 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       '<textarea class="input" id="mm-' + id + '" maxlength="200" rows="2" placeholder="예: 견갑 고정, 내릴 때 3초" data-wo-in="memo" data-ex="' + id + '">' + esc(x.memo || '') + '</textarea></div>';
     var focusBtn = !isCur && !fin ? '<button class="btn sm" type="button" data-wo="focus" data-ex="' + id + '">이 운동 하기</button>' : '';
     var head = lib && lib.photo ? '<button class="ex-photo" type="button" data-photo="' + esc(lib.id) + '" aria-label="' + esc(x.name) + ' 기구 사진 크게 보기"><img src="' + esc(lib.photo) + '" alt=""></button>' : '<span class="ico t-' + x.type + '">' + ICONS[x.type] + '</span>';
-    return '<div class="card ex' + (isCur ? ' cur' : '') + (fin ? ' fin' : '') + '"><div class="ex-h">' + head + '<div class="meta"><div class="name">' + esc(x.name) + '</div><div class="detail">' + esc(detail.join(' · ')) + '</div>' +
-      (x.type === 'strength' ? '<div class="mus-line">' + (x.muscles ? esc(muscleText(x.muscles)) : woMusBusy[x.id] ? 'AI가 근육을 찾는 중…' : '근육 정보 없음 · 내 운동에서 지정할 수 있어요') + '</div>' : '') +
+    return '<div class="card ex' + (isCur ? ' cur' : '') + (fin ? ' fin' : '') + '" id="exc-' + id + '"><div class="ex-h">' + head + '<div class="meta"><div class="name">' + esc(x.name) + '</div><div class="detail">' + esc(detail.join(' · ')) + '</div>' +
+      (x.type === 'strength' || (x.type === 'other' && x.muscles) ? '<div class="mus-line">' + (x.muscles ? esc(muscleText(x.muscles)) : woMusBusy[x.id] ? 'AI가 근육을 찾는 중…' : '근육 정보 없음 · 내 운동에서 지정할 수 있어요') + '</div>' : '') +
       (cnd ? '<div class="cond-row"><button class="cond-b ' + cnd.cond + '" type="button" data-wo="cond" data-ex="' + id + '" aria-label="상태 바꾸기: 지금 ' + (cnd.cond === 'pre' ? '선피로' : '첫 운동') + '">' + (cnd.cond === 'pre' ? '선피로' : '첫 운동') + '</button><span class="cond-why">' + esc(condWhy(cnd)) + '</span></div>' : '') +
       (lastTxt ? '<div class="last">' + esc(lastTxt) + '</div>' : '') + '</div>' + focusBtn +
       '<button class="btn sm icon ghost" type="button" data-wo="del-ex" data-ex="' + id + '" aria-label="' + esc(x.name) + ' 삭제">' + ICONS.trash + '</button></div>' + body + memoBox + '</div>';
@@ -4277,7 +4325,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     if (s) s.ex.forEach(function (x) { seen[x.name] = 1; });
     var typeOf = part === '유산소' ? 'cardio' : part === '스트레칭' ? 'stretching' : 'strength';
     function match(name, type, bodyPart, lib) {
-      if (type !== typeOf) return false;
+      if (type !== typeOf && !(typeOf === 'strength' && type === 'other')) return false;
       if (typeOf !== 'strength') return true;
       var m = musclesFor(name, lib);
       return bodyPart === part || (!bodyPart && m && partOfMuscles(m) === part) || (part === '전신' && tableEntry(name) && tableEntry(name)[4] === '전신' && !bodyPart);
@@ -4285,13 +4333,13 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     function push(name, type, bodyPart, lib, src) { if (seen[name]) return; seen[name] = 1; out.push({ name: name, type: type, part: bodyPart || (typeOf === 'strength' ? part : ''), lib: lib, src: src }); }
     libSorted().forEach(function (it) { if (match(it.name, it.type, it.bodyPart, it)) push(it.name, it.type, it.bodyPart, it, '내 운동'); });
     sortRecords(Store.records).forEach(function (r) { if (match(r.name, r.type, r.bodyPart, null)) push(r.name, r.type, r.bodyPart, null, '최근'); });
-    if (typeOf === 'strength') MUSCLE_DB.forEach(function (e) { var pt = e[4] || MUSCLE_PART[splitM(e[2])[0]]; if (pt === part) push(e[0], 'strength', part, null, '기본'); });
+    if (typeOf === 'strength') MUSCLE_DB.forEach(function (e) { var pt = e[4] || MUSCLE_PART[splitM(e[2])[0]]; if (pt === part) push(e[0], e[5] || 'strength', part, null, '기본'); });
     else (EXTRA_NAMES[part] || []).forEach(function (n) { push(n, typeOf, part === '유산소' ? '전신' : '', null, '기본'); });
     return out;
   }
   function pickRowHtml(c) {
     var s = WO.session, tag = '';
-    var mus = c.type === 'strength' ? musclesFor(c.name, c.lib) : null;
+    var mus = c.type === 'strength' || c.type === 'other' ? musclesFor(c.name, c.lib) : null;
     if (c.type === 'strength' && s) {
       var a = autoCond({ type: 'strength', muscles: mus, bodyPart: c.part, sets: [] }, s);
       tag = '<span class="cond-b ' + a.cond + '" style="cursor:default">' + (a.cond === 'pre' ? '선피로' : '첫 운동') + '</span>';
@@ -4414,10 +4462,12 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       case 'timer':
         if (!x) return;
         if (woPaused(s)) { resumeSession(); if (x.runAt) break; }
-        if (x.runAt) { x.accMs += Date.now() - x.runAt; x.runAt = null; } else { x.runAt = Date.now(); s.cur = x.id; }
+        if (x.runAt) stopRun(x, Date.now()); else { x.runAt = Date.now(); s.cur = x.id; }
         woSave(); focusSel = '[data-wo="timer"][data-ex="' + exId + '"]';
         break;
-      case 'timer-reset': if (!x) return; x.accMs = 0; x.runAt = null; woSave(); break;
+      case 'timer-reset': if (!x) return; x.accMs = 0; x.runAt = null; x.cdAcc = 0; x.rounds = 0; woSave(); break;
+      case 'tmode': if (!x || x.runAt) return; x.tmode = b.getAttribute('data-mode') === 'cd' ? 'cd' : 'sw'; x.cdAcc = 0; woSave(); focusSel = '[data-wo="tmode"][data-ex="' + exId + '"][data-mode="' + x.tmode + '"]'; break;
+      case 'tpre': if (!x || x.runAt) return; x.target = clampTarget(b.getAttribute('data-sec')); x.cdAcc = 0; woSave(); break;
       case 'rest-adj': adjustRest(Number(b.getAttribute('data-sec'))); focusSel = '[data-wo="rest-adj"][data-sec="' + b.getAttribute('data-sec') + '"]'; break;
       case 'rest-start': if (woPaused(s)) resumeSession(); startRest(WO.prefs.restSec, ''); woSave(); break;
       case 'rest-skip': if (s) { s.rest = null; clearTimeout(woRestTimeout); woSave(); } break;
@@ -4447,6 +4497,13 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     if (!k || !WO.session) return;
     var x = findEx(el.getAttribute('data-ex')); if (!x) return;
     if (k === 'memo') { x.memo = String(el.value).slice(0, 200); woSaveSoon(); return; }
+    if (k === 'tmin' || k === 'tsec') {
+      if (x.runAt) return;
+      var card = el.closest('.card.ex'), mi = Number($('[data-wo-in="tmin"]', card).value) || 0, se = Number($('[data-wo-in="tsec"]', card).value) || 0;
+      x.target = clampTarget(Math.max(0, mi) * 60 + Math.min(59, Math.max(0, se))); x.cdAcc = 0;
+      var big = $('[data-timer]', card); if (big) big.textContent = timerText(x, Date.now());
+      woSaveSoon(); return;
+    }
     var v = String(el.value).slice(0, 10);
     if (k === 'w' || k === 'r') { var st = x.sets[Number(el.getAttribute('data-i'))]; if (st) st[k] = v; }
     else if (k === 'dist') x.distance = v;
