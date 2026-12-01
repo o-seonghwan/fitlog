@@ -537,7 +537,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       <div class="card mt" id="ai-card">
         <div class="card-h" style="flex-wrap:wrap"><h2>AI 기능 <span class="faint" style="font-weight:600">(Gemini · 선택)</span></h2><span class="hint" id="ai-state"></span></div>
         <form class="ai-form" id="ai-form" novalidate autocomplete="off">
-          <div class="field"><label for="ai-key">Gemini API 키</label><input class="input" id="ai-key" type="password" autocomplete="off" spellcheck="false" maxlength="120"></div>
+          <div class="field"><label for="ai-key">Gemini API 키</label><input class="input" id="ai-key" type="password" autocomplete="off" spellcheck="false" maxlength="400"></div>
           <div class="field"><label for="ai-model">모델</label><input class="input" id="ai-model" maxlength="60" spellcheck="false" placeholder="gemini-3.6-flash"></div>
           <div class="ai-btns"><button class="btn primary" type="submit">저장·연결 확인</button><button class="btn ghost" type="button" id="ai-clear">키 삭제</button></div>
         </form>
@@ -2295,7 +2295,14 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     },
     ready: function (feature) { return !!this.key && this[feature] === true; }
   };
-  function aiValidKey(k) { return typeof k === 'string' && /^[A-Za-z0-9_\-]{20,120}$/.test(k); }
+  // 예전 "AIza..." 키와 새 "AQ...." 키(마침표 포함) 모두 허용: 공백·따옴표 없는 보이는 ASCII 문자
+  function aiValidKey(k) { return typeof k === 'string' && /^[A-Za-z0-9._~+\/=\-]{20,300}$/.test(k); }
+  // 붙여 넣을 때 섞여 들어오는 공백·줄바꿈·보이지 않는 문자·따옴표·"KEY=" 접두어 제거
+  function aiCleanKey(v) {
+    var k = String(v || '').replace(/[\s​-‍﻿]/g, '').replace(/^["'`]+|["'`]+$/g, '');
+    k = k.replace(/^(GEMINI_API_KEY|GOOGLE_API_KEY|API_KEY)=/i, '');
+    return k;
+  }
   function aiValidModel(m) { return typeof m === 'string' && /^[a-z0-9][a-z0-9.\-]{2,60}$/.test(m); }
   function aiErrorText(status, j) {
     var m = j && j.error && j.error.message ? String(j.error.message) : '';
@@ -2349,8 +2356,8 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
   }
   function aiSaveSettings(e) {
     e.preventDefault();
-    var k = $('#ai-key').value.trim(), m = $('#ai-model').value.trim() || AI_DEFAULT_MODEL;
-    if (k && !aiValidKey(k)) { toast('API 키 형식이 올바르지 않습니다. 복사한 키를 다시 확인하세요.', 'error'); return; }
+    var k = aiCleanKey($('#ai-key').value), m = $('#ai-model').value.trim() || AI_DEFAULT_MODEL;
+    if (k && !aiValidKey(k)) { toast('API 키에 쓸 수 없는 문자가 있거나 길이가 맞지 않습니다(' + k.length + '자). AI Studio에서 키를 다시 복사해 붙여 넣으세요.', 'error'); return; }
     if (!k && !AI.key) { toast('API 키를 입력하세요.', 'error'); return; }
     if (!aiValidModel(m)) { toast('모델 이름 형식이 올바르지 않습니다(예: ' + AI_DEFAULT_MODEL + ').', 'error'); return; }
     var prev = { key: AI.key, model: AI.model };
