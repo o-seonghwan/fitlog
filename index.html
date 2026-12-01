@@ -295,6 +295,15 @@ textarea.input{height:auto;min-height:86px;padding:12px 14px;resize:vertical}
 .cal-legend .lg{width:12px;height:12px;border-radius:4px;background:var(--surface-2);border:1px solid var(--line)}
 .cal-legend .lg.on{background:var(--green-soft);border-color:var(--green-line)}
 .cal-day-h{font-weight:800;margin-bottom:4px}
+.cal-day .recent li{gap:10px}
+.cal-day .acts{display:flex;gap:4px;flex:none}
+.cal-body{display:flex;align-items:center;gap:10px;padding:10px 12px;margin-top:10px;border-radius:12px;background:var(--surface-2)}
+.cal-body .ico{color:var(--t-cardio)}
+.cal-body .meta{flex:1;min-width:0}
+.cal-body .name{font-weight:700;font-size:14px}
+.cal-body .detail{font-size:13px;color:var(--muted)}
+.cal-day-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.cal-legend svg{width:14px;height:14px;color:var(--warn)}
 
 /* ---------- 몸 기록 ---------- */
 .body-wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
@@ -430,7 +439,6 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       <a href="#dashboard" data-view="dashboard"><span data-icon="home"></span><span>대시보드</span></a>
       <a href="#log" data-view="log"><span data-icon="scale"></span><span>기록하기</span></a>
       <a href="#exercises" data-view="exercises"><span data-icon="strength"></span><span>내 운동</span></a>
-      <a href="#records" data-view="records"><span data-icon="list"></span><span>기록 조회</span></a>
       <a href="#analysis" data-view="analysis"><span data-icon="chart"></span><span>분석</span></a>
     </nav>
     <p class="side-note">모든 기록은 이 브라우저의 LocalStorage에만 암호화 없이 저장되며 외부로 전송되지 않습니다. 공용 PC에서는 사용 후 초기화하세요.</p>
@@ -494,9 +502,24 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
           <div class="chart-box" id="chart-volume"></div>
         </div>
         <div class="card">
-          <div class="card-h"><h2>최근 운동 기록</h2><a class="btn sm ghost" href="#records">전체 보기</a></div>
+          <div class="card-h"><h2>최근 운동 기록</h2><span class="hint">달력에서 날짜를 누르면 수정·삭제</span></div>
           <ul class="recent" id="recent-list"></ul>
         </div>
+      </div>
+      <div class="card mt" id="data-card">
+        <div class="card-h" style="flex-wrap:wrap">
+          <h2>데이터 관리</h2>
+          <div class="toolbar">
+            <button class="btn sm" type="button" id="btn-csv"><span data-icon="download"></span>CSV 다운로드</button>
+            <button class="btn sm" type="button" id="btn-backup"><span data-icon="download"></span>JSON 백업</button>
+            <button class="btn sm" type="button" id="btn-restore"><span data-icon="upload"></span>JSON 복원</button>
+            <input type="file" id="file-restore" accept=".json,application/json" hidden>
+            <button class="btn sm" type="button" data-action="sample">가상 데이터</button>
+            <button class="btn sm" type="button" data-action="sample-del">가상 데이터 삭제</button>
+            <button class="btn sm danger" type="button" id="btn-reset">전체 초기화</button>
+          </div>
+        </div>
+        <div class="notice"><span data-icon="info"></span><span>기록은 이 브라우저에만 저장됩니다. HTML 파일을 다른 위치로 옮기거나 다른 브라우저를 쓰거나 브라우저 데이터를 삭제하면 기록이 보이지 않을 수 있으니 <b>JSON 백업</b>으로 주기적으로 보관하세요.<br>기록과 메모는 <b>암호화되지 않은 상태</b>로 저장되며, 같은 브라우저에서 연 다른 로컬 HTML 파일이 읽을 수 있는 환경도 있습니다. 공용 PC에서는 사용 후 백업하고 <b>전체 초기화</b>하세요. 메모에는 민감한 건강·개인정보를 적지 않는 것을 권장합니다. 내려받은 CSV·JSON 파일에도 메모를 포함한 기록이 그대로 들어 있으니 공유·보관에 주의하세요.<span id="web-note" hidden><br><b>웹 주소로 사용할 때:</b> 기록은 기기·브라우저마다 따로 저장되며 자동으로 동기화되지 않습니다(다른 기기로 옮기려면 JSON 백업·복원). 같은 github.io 주소 아래의 다른 페이지와 브라우저 저장소를 공유할 수 있고, iPhone Safari 등은 사이트를 오래 방문하지 않으면 저장 데이터를 지울 수 있으니 JSON 백업을 주기적으로 받아 두세요. 기록은 서버로 전송되지 않습니다.</span></span></div>
       </div>
     </section>
 
@@ -618,7 +641,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       </div>
     </section>
 
-    <!-- 화면 2-1: 운동 기록 직접 입력·수정 (기록 조회에서 이동) -->
+    <!-- 화면 2-1: 운동 기록 직접 입력·수정 (대시보드 달력에서 이동) -->
     <section class="view" id="view-edit">
       <div class="edit-flag" id="edit-flag"><span data-icon="edit"></span><span>기존 기록을 수정하고 있습니다.</span></div>
       <div class="form-wrap">
@@ -683,38 +706,6 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
           <div class="card-h"><h3>입력 미리보기</h3></div>
           <div id="preview"></div>
         </aside>
-      </div>
-    </section>
-
-    <!-- 화면 3: 기록 조회 -->
-    <section class="view" id="view-records">
-      <div class="card">
-        <div class="filters">
-          <div class="field"><label for="q-from">시작일</label><input class="input" type="date" id="q-from"></div>
-          <div class="field"><label for="q-to">종료일</label><input class="input" type="date" id="q-to"></div>
-          <div class="field"><label for="q-type">운동 종류</label><select class="input" id="q-type"></select></div>
-          <div class="field f-q"><label for="q-name">운동명 검색</label><input class="input" type="search" id="q-name" placeholder="예: 스쿼트" maxlength="40"></div>
-          <button class="btn" type="button" id="q-reset">필터 초기화</button>
-        </div>
-        <div class="err mt" id="q-err"></div>
-      </div>
-      <div class="card mt">
-        <div class="card-h" style="flex-wrap:wrap">
-          <h2>운동 기록</h2>
-          <div class="toolbar">
-            <a class="btn sm primary" href="#edit" id="btn-direct"><span data-icon="plus"></span>직접 추가</a>
-            <button class="btn sm" type="button" id="btn-csv"><span data-icon="download"></span>CSV 다운로드</button>
-            <button class="btn sm" type="button" id="btn-backup"><span data-icon="download"></span>JSON 백업</button>
-            <button class="btn sm" type="button" id="btn-restore"><span data-icon="upload"></span>JSON 복원</button>
-            <input type="file" id="file-restore" accept=".json,application/json" hidden>
-            <button class="btn sm" type="button" data-action="sample">가상 데이터</button>
-            <button class="btn sm" type="button" data-action="sample-del">가상 데이터 삭제</button>
-            <button class="btn sm danger" type="button" id="btn-reset">전체 초기화</button>
-          </div>
-        </div>
-        <div class="notice"><span data-icon="info"></span><span>기록은 이 브라우저에만 저장됩니다. HTML 파일을 다른 위치로 옮기거나 다른 브라우저를 쓰거나 브라우저 데이터를 삭제하면 기록이 보이지 않을 수 있으니 <b>JSON 백업</b>으로 주기적으로 보관하세요.<br>기록과 메모는 <b>암호화되지 않은 상태</b>로 저장되며, 같은 브라우저에서 연 다른 로컬 HTML 파일이 읽을 수 있는 환경도 있습니다. 공용 PC에서는 사용 후 백업하고 <b>전체 초기화</b>하세요. 메모에는 민감한 건강·개인정보를 적지 않는 것을 권장합니다. 내려받은 CSV·JSON 파일에도 메모를 포함한 기록이 그대로 들어 있으니 공유·보관에 주의하세요.<span id="web-note" hidden><br><b>웹 주소로 사용할 때:</b> 기록은 기기·브라우저마다 따로 저장되며 자동으로 동기화되지 않습니다(다른 기기로 옮기려면 JSON 백업·복원). 같은 github.io 주소 아래의 다른 페이지와 브라우저 저장소를 공유할 수 있고, iPhone Safari 등은 사이트를 오래 방문하지 않으면 저장 데이터를 지울 수 있으니 JSON 백업을 주기적으로 받아 두세요. 기록은 서버로 전송되지 않습니다.</span></span></div>
-        <div class="summary-line" id="rec-summary"></div>
-        <div id="rec-table"></div>
       </div>
     </section>
 
@@ -1430,21 +1421,29 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     }
     $('#cal-grid').innerHTML = html;
     var rest = passed - worked;
-    $('#cal-legend').innerHTML = passed ? '<span><i class="lg on"></i>운동한 날 <b>' + worked + '</b>일</span><span><i class="lg"></i>쉰 날 <b>' + rest + '</b>일</span><span class="faint">' + (calMonth === today.slice(0, 7) ? '오늘까지' : '이 달') + ' 기준</span>'
+    $('#cal-legend').innerHTML = passed ? '<span><i class="lg on"></i>운동한 날 <b>' + worked + '</b>일</span><span><i class="lg"></i>쉰 날 <b>' + rest + '</b>일</span>' + (calMonth === today.slice(0, 7) && streak(Store.records) ? '<span>' + ICONS.fire + '연속 <b>' + streak(Store.records) + '</b>일</span>' : '') + '<span class="faint">' + (calMonth === today.slice(0, 7) ? '오늘까지' : '이 달') + ' 기준</span>'
       : '<span class="faint">아직 오지 않은 달입니다.</span>';
     renderCalDay();
   }
+  function calFocus(iso) { calSel = iso; calMonth = iso.slice(0, 7); }
+  // 선택한 날짜의 운동·몸 기록 (수정·삭제·추가는 여기서)
   function renderCalDay() {
     var recs = sortRecords(Store.records.filter(function (r) { return r.date === calSel; })), box = $('#cal-day');
-    var head = '<div class="cal-day-h">' + esc(fullDate(calSel)) + '</div>';
-    if (!recs.length) {
-      box.innerHTML = head + '<div class="chart-empty" style="min-height:120px">' + (calSel > todayISO() ? '아직 오지 않은 날입니다.' : '운동 기록이 없는 날입니다.') + '</div>';
-      return;
+    var fut = calSel > todayISO(), bodyRec = Body.items.filter(function (x) { return x.date === calSel; })[0];
+    var html = '<div class="cal-day-h">' + esc(fullDate(calSel)) + '</div>';
+    if (recs.length) {
+      var s = summarize(recs);
+      html += '<div class="faint" style="font-size:13px;margin-bottom:4px">운동 ' + recs.length + '건' + (s.minutes ? ' · ' + fmt(s.minutes) + '분' : '') + (s.volume ? ' · 볼륨 ' + fmt(s.volume, 0) + 'kg' : '') + '</div><ul class="recent">' + recs.map(function (r) {
+        return '<li><span class="ico t-' + r.type + '">' + ICONS[r.type] + '</span><div class="meta"><div class="name">' + esc(r.name) + '</div><div class="detail">' + esc(describeRecord(r) || TYPES[r.type].label) + '</div>' + (r.memo ? '<div class="detail faint">' + esc(r.memo) + '</div>' : '') + '</div>' +
+          '<div class="acts"><button class="btn sm icon" type="button" data-edit="' + esc(r.id) + '" aria-label="' + esc(r.name) + ' 기록 수정">' + ICONS.edit + '</button><button class="btn sm icon danger" type="button" data-del="' + esc(r.id) + '" aria-label="' + esc(r.name) + ' 기록 삭제">' + ICONS.trash + '</button></div></li>';
+      }).join('') + '</ul>';
+    } else html += '<div class="chart-empty" style="min-height:80px">' + (fut ? '아직 오지 않은 날입니다.' : '운동 기록이 없는 날입니다.') + '</div>';
+    if (bodyRec) {
+      var vals = BODY_FIELDS.filter(function (f) { return bodyRec[f.k] != null; }).map(function (f) { return f.label + ' ' + bodyVal(f, bodyRec[f.k]); });
+      html += '<div class="cal-body"><span class="ico">' + ICONS.scale + '</span><div class="meta"><div class="name">몸 기록</div><div class="detail">' + esc(vals.join(' · ')) + '</div></div><button class="btn sm" type="button" data-cal-body="' + esc(bodyRec.id) + '">' + ICONS.edit + '수정</button></div>';
     }
-    var s = summarize(recs);
-    box.innerHTML = head + '<div class="faint" style="font-size:13px;margin-bottom:6px">' + recs.length + '건' + (s.minutes ? ' · ' + fmt(s.minutes) + '분' : '') + (s.volume ? ' · 볼륨 ' + fmt(s.volume, 0) + 'kg' : '') + '</div><ul class="recent">' + recs.map(function (r) {
-      return '<li><span class="ico t-' + r.type + '">' + ICONS[r.type] + '</span><div class="meta"><div class="name">' + esc(r.name) + '</div><div class="detail">' + esc(describeRecord(r) || TYPES[r.type].label) + '</div></div></li>';
-    }).join('') + '</ul>';
+    if (!fut) html += '<div class="cal-day-acts"><button class="btn sm primary" type="button" data-cal-add>' + ICONS.plus + '이 날 운동 기록 추가</button>' + (bodyRec ? '' : '<button class="btn sm" type="button" data-cal-body-add>' + ICONS.scale + '몸 기록 추가</button>') + '</div>';
+    box.innerHTML = html;
   }
   function calShift(n) {
     var y = +calMonth.slice(0, 4), m = +calMonth.slice(5, 7) - 1 + n;
@@ -1661,48 +1660,14 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     }
     save(wasEdit ? '기록을 수정했습니다.' : '운동 기록을 저장했습니다.');
     resetForm(!wasEdit);
-    location.hash = '#records';
+    calFocus(rec.date);
+    location.hash = '#dashboard';
     renderCurrent();
   }
 
   /* =========================================================
-   * 화면 3: 기록 조회
+   * 기록 삭제·내보내기·백업 (대시보드 달력·데이터 관리에서 사용)
    * ========================================================= */
-  function filteredRecords() {
-    var from = $('#q-from').value, to = $('#q-to').value, type = $('#q-type').value, q = $('#q-name').value.trim().toLowerCase();
-    var err = '';
-    if (from && to && from > to) err = '시작일이 종료일보다 늦습니다. 날짜 범위를 확인해 주세요.';
-    $('#q-err').textContent = err;
-    if (err) return null;
-    return sortRecords(Store.records.filter(function (r) {
-      return (!from || r.date >= from) && (!to || r.date <= to) && (!type || r.type === type) && (!q || r.name.toLowerCase().indexOf(q) >= 0);
-    }));
-  }
-  function renderRecords() {
-    var list = filteredRecords();
-    var box = $('#rec-table');
-    if (list === null) { box.innerHTML = ''; $('#rec-summary').innerHTML = ''; return; }
-    var s = summarize(list);
-    $('#rec-summary').innerHTML = '<span>검색 결과 <b>' + list.length + '</b>건 / 전체 ' + Store.records.length + '건</span><span>운동 일수 <b>' + s.days + '</b>일</span><span>운동 시간 <b>' + fmt(s.minutes) + '</b>분</span><span>근력 볼륨 <b>' + fmt(s.volume, 0) + '</b>kg</span>';
-    if (!list.length) {
-      box.innerHTML = '<div class="chart-empty">' + (Store.records.length ? '조건에 맞는 기록이 없습니다.' : '아직 기록이 없습니다. 운동하기에서 운동을 마치거나 "직접 추가"로 기록해 보세요.') + '</div>';
-      return;
-    }
-    var rows = list.map(function (r) {
-      var v = volumeOf(r);
-      return '<tr>' +
-        '<td data-label="날짜" class="num">' + esc(r.date) + '</td>' +
-        '<td data-label="종류"><span class="tag t-' + r.type + '">' + ICONS[r.type] + esc(TYPES[r.type].short) + '</span></td>' +
-        '<td class="c-name"><div class="nm">' + esc(r.name) + '</div>' + (r.memo ? '<div class="memo">' + esc(r.memo) + '</div>' : '') + '</td>' +
-        '<td data-label="부위">' + esc(r.bodyPart || '–') + '</td>' +
-        '<td data-label="상세" class="num">' + esc(describeRecord(r) || '–') + '</td>' +
-        '<td data-label="볼륨" class="num">' + (v ? fmt(v) + 'kg' : '–') + '</td>' +
-        '<td data-label="강도">' + esc(r.intensity ? INTENSITY[r.intensity] : '–') + '</td>' +
-        '<td class="c-acts"><div class="acts"><button class="btn sm" type="button" data-edit="' + esc(r.id) + '">' + ICONS.edit + '수정</button><button class="btn sm danger" type="button" data-del="' + esc(r.id) + '" aria-label="' + esc(r.name + ' 기록 삭제') + '">' + ICONS.trash + '삭제</button></div></td>' +
-        '</tr>';
-    }).join('');
-    box.innerHTML = '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>날짜</th><th>종류</th><th>운동명</th><th>부위</th><th>상세</th><th>볼륨</th><th>강도</th><th><span class="sr-only">관리</span></th></tr></thead><tbody>' + rows + '</tbody></table></div>';
-  }
   function deleteRecord(id) {
     var r = Store.records.filter(function (x) { return x.id === id; })[0];
     if (!r) return;
@@ -1735,15 +1700,15 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     return '"' + s.replace(/"/g, '""') + '"';
   }
   function exportCSV() {
-    var list = filteredRecords();
-    if (!list || !list.length) { toast('내보낼 기록이 없습니다.', 'error'); return; }
+    var list = sortRecords(Store.records);
+    if (!list.length) { toast('내보낼 기록이 없습니다.', 'error'); return; }
     var head = ['날짜', '종류', '운동명', '부위', '시간(분)', '중량(kg)', '반복', '세트', '세트별 기록', '거리(km)', '볼륨(kg)', '강도', '메모'];
     var lines = [head.map(csvCell).join(',')].concat(list.map(function (r) {
       var uni = !r.setLog || r.setLog.every(function (x) { return x.w === r.setLog[0].w && x.r === r.setLog[0].r; });
       var sl = r.setLog ? r.setLog.map(function (x) { return (x.w ? x.w + 'kg' : '맨몸') + 'x' + x.r; }).join(' / ') : '';
       return [r.date, TYPES[r.type].label, r.name, r.bodyPart, r.duration, uni ? (r.setLog ? r.setLog[0].w : r.weight) : '', uni ? (r.setLog ? r.setLog[0].r : r.reps) : '', r.sets, sl, r.distance, volumeOf(r) || '', r.intensity ? INTENSITY[r.intensity] : '', r.memo].map(csvCell).join(',');
     }));
-    if (download('fitlog_' + todayISO() + '.csv', '﻿' + lines.join('\r\n'), 'text/csv;charset=utf-8')) toast('CSV 파일(현재 필터 기준 ' + list.length + '건)을 내려받았습니다. 메모가 암호화 없이 들어 있으니 보관에 주의하세요.');
+    if (download('fitlog_' + todayISO() + '.csv', '﻿' + lines.join('\r\n'), 'text/csv;charset=utf-8')) toast('CSV 파일(운동 기록 ' + list.length + '건)을 내려받았습니다. 메모가 암호화 없이 들어 있으니 보관에 주의하세요.');
   }
   function exportJSON() {
     var data = { app: 'FitLog', version: 1, exportedAt: new Date().toISOString(), settings: Store.settings, records: Store.records, exercises: Lib.items, body: Body.items };
@@ -1937,28 +1902,20 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     var fb = buildFeedback(cur, prev, { label: rg.label, week: thisWeek(), streak: streak(Store.records), includesToday: rg.from <= today && rg.to >= today });
     var body = $('#analysis-body');
 
-    function delta(c, p, unit, d) {
-      if (!prev.count) return '<div class="delta flat">직전 기간 기록 없음</div>';
-      var diff = round(c - p, 1);
+    // 직전 같은 기간과의 비교 (분석 전용 · 대시보드는 이번 주 숫자만 표시)
+    var chg = function (label, c, p, unit, d) {
       var pc = pctChange(c, p);
-      var cls = diff > 0 ? 'up' : diff < 0 ? 'down' : 'flat';
-      return '<div class="delta ' + cls + '">직전 대비 ' + signed(diff, unit) + (pc != null ? ' (' + signed(pc, '%') + ')' : '') + '</div>';
-    }
-    var html = '<div class="grid ana-kpis">' +
-      kpiCard('calendar', '총 운동 일수', cur.days, '일', len + '일 중 · ' + cur.count + '건', delta(cur.days, prev.days, '일')) +
-      kpiCard('clock', '총 운동 시간', fmt(cur.minutes), '분', cur.days ? '운동한 날 평균 ' + fmt(cur.minutes / cur.days) + '분' : '–', delta(cur.minutes, prev.minutes, '분')) +
-      kpiCard('weight', '근력 운동 볼륨', fmt(cur.volume, 0), 'kg', cur.bodyweightReps ? '맨몸 ' + cur.bodyweightReps + '회 별도' : '중량 × 반복 × 세트', delta(cur.volume, prev.volume, 'kg')) +
-      kpiCard('fire', '연속 운동일', streak(Store.records), '일', '오늘 기준 연속 기록', '') +
-      '</div>';
-
+      return label + ' ' + fmt(p, d) + unit + ' → ' + fmt(c, d) + unit + ' (' + signed(round(c - p, d), unit) + (pc != null ? ', ' + signed(pc, '%') : '') + ')';
+    };
+    var changes = prev.count ? [chg('운동 일수', cur.days, prev.days, '일', 0), chg('운동 시간', cur.minutes, prev.minutes, '분', 1), chg('근력 볼륨', cur.volume, prev.volume, 'kg', 0)]
+      : ['직전 같은 기간(' + md(prevFrom) + '~' + md(prevTo) + ')에는 운동 기록이 없어 비교할 수 없습니다.'];
+    var html = '';
     // 패턴 요약
-    html += '<div class="card mt"><div class="card-h"><h2>운동 패턴 요약</h2><span class="hint">' + esc(rg.from + ' ~ ' + rg.to) + '</span></div><div class="pattern">' + patternText(cur, len) + '</div></div>';
+    html += '<div class="card mt"><div class="card-h"><h2>운동 패턴 분석</h2><span class="hint">' + esc(rg.from + ' ~ ' + rg.to) + '</span></div><div class="pattern">' + patternText(cur, len) + '</div></div>';
 
-    html += '<div class="grid ana-grid">' +
-      '<div class="card"><div class="card-h"><h2>운동 종류별 비율</h2><span class="hint" id="a-type-hint"></span></div><div class="chart-box" id="a-type"></div></div>' +
-      '<div class="card"><div class="card-h"><h2>운동 부위별 기록 분포</h2><span class="hint">기록 건수</span></div><div class="chart-box" id="a-part"></div></div>' +
-      '</div>';
-    html += '<div class="card mt"><div class="card-h"><h2>근력 운동 볼륨 변화</h2><span class="hint" id="a-vol-hint"></span></div><div class="chart-box" id="a-vol"></div></div>';
+    html += '<div class="card mt"><div class="card-h" style="flex-wrap:wrap"><h2>직전 기간 대비 변화</h2><span class="hint">' + esc(md(prevFrom) + '~' + md(prevTo) + '와 비교') + '</span></div><ul class="fb-list fb-next">' +
+      changes.map(function (t) { return '<li>' + ICONS.chart + '<span>' + esc(t) + '</span></li>'; }).join('') + '</ul></div>';
+    html += '<div class="card mt"><div class="card-h"><h2>운동 부위별 기록 분포</h2><span class="hint">기록 건수</span></div><div class="chart-box" id="a-part"></div></div>';
 
     html += bodyAnalysisHtml(rg, len, cur);
     html += '<div class="card mt">' + fbInner('다음 운동 추천', fb.next, 'fb-next', 'next', '현재 기록 기준으로 추가 추천이 없습니다. 지금 구성을 유지해 보세요.') + '</div>';
@@ -1967,52 +1924,11 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     renderBodyChart(rg);
 
     // 차트
-    var typeEl = $('#a-type');
-    if (cur.count) {
-      var byMin = cur.minutes > 0;
-      $('#a-type-hint').textContent = byMin ? '운동 시간 기준' : '건수 기준(시간 미입력)';
-      hbarChart(typeEl, TYPE_KEYS.map(function (k) {
-        var v = byMin ? cur.byType[k].minutes : cur.byType[k].count, tot = byMin ? cur.minutes : cur.count;
-        return { label: TYPES[k].short, value: v, color: TYPES[k].color, valueText: fmt(tot ? v / tot * 100 : 0) + '%' };
-      }), { aria: '운동 종류별 비율 가로 막대 그래프' });
-    } else typeEl.innerHTML = '<div class="chart-empty">기간 내 기록이 없습니다.</div>';
-
     var partEl = $('#a-part');
     var parts = Object.keys(cur.byPart).sort(function (a, b) { return cur.byPart[b] - cur.byPart[a]; });
     if (parts.length) hbarChart(partEl, parts.map(function (p) { return { label: p, value: cur.byPart[p], valueText: cur.byPart[p] + '건 · ' + fmt(cur.byPart[p] / cur.count * 100, 0) + '%' }; }), { aria: '운동 부위별 기록 분포 가로 막대 그래프' });
     else partEl.innerHTML = '<div class="chart-empty">기간 내 기록이 없습니다.</div>';
 
-    var volEl = $('#a-vol'), buckets = [], daily = len <= 14, monthly = len > 182;
-    var multiYear = rg.from.slice(0, 4) !== rg.to.slice(0, 4);
-    var lab = function (iso) { return multiYear ? iso.slice(2, 4) + '/' + md(iso) : md(iso); };   // J7: 연도가 바뀌면 연도 표시
-    if (monthly) {
-      // J7: 6개월을 넘는 기간은 월별로 묶음
-      for (var m = rg.from.slice(0, 7); m <= rg.to.slice(0, 7); ) {
-        var mf = m + '-01' < rg.from ? rg.from : m + '-01';
-        var y = +m.slice(0, 4), mo = +m.slice(5, 7);
-        var nextM = mo === 12 ? (y + 1) + '-01' : y + '-' + pad(mo + 1);
-        var me = addDays(nextM + '-01', -1); if (me > rg.to) me = rg.to;
-        var mv = round(inRange(curList, mf, me).reduce(function (a, r) { return a + volumeOf(r); }, 0), 1);
-        var partial = mf !== m + '-01' || me !== addDays(nextM + '-01', -1);
-        buckets.push({ label: (multiYear ? m.slice(2, 4) + '.' : '') + mo + '월', value: mv, title: y + '년 ' + mo + '월' + (partial ? '(일부 기간)' : '') + ' 볼륨 ' + fmt(mv, 0) + 'kg' });
-        m = nextM;
-      }
-    } else if (daily) {
-      for (var i = 0; i < len; i++) {
-        var d = addDays(rg.from, i);
-        var v = round(curList.filter(function (r) { return r.date === d; }).reduce(function (a, r) { return a + volumeOf(r); }, 0), 1);
-        buckets.push({ label: md(d), value: v, title: md(d) + ' 볼륨 ' + fmt(v, 0) + 'kg' });
-      }
-    } else {
-      for (var ws = weekStart(rg.from); ws <= rg.to; ws = addDays(ws, 7)) {
-        var f = ws < rg.from ? rg.from : ws, e = addDays(ws, 6) > rg.to ? rg.to : addDays(ws, 6);
-        var vv = round(inRange(curList, f, e).reduce(function (a, r) { return a + volumeOf(r); }, 0), 1);
-        buckets.push({ label: lab(f), value: vv, title: md(f) + '~' + md(e) + (diffDays(f, e) < 6 ? '(일부 기간)' : '') + ' 볼륨 ' + fmt(vv, 0) + 'kg' });
-      }
-    }
-    $('#a-vol-hint').textContent = (monthly ? '월별' : daily ? '일별' : '주별') + ' 합계 kg' + (prev.count ? ' · 직전 기간 ' + fmt(prev.volume, 0) + 'kg → 현재 ' + fmt(cur.volume, 0) + 'kg' : '');
-    if (cur.volume > 0) lineChart(volEl, buckets, { aria: '분석 기간 근력 운동 볼륨 변화 꺾은선 그래프', height: 230, colName: '볼륨(kg)' });
-    else volEl.innerHTML = '<div class="chart-empty">이 기간에 중량이 입력된 근력 운동 기록이 없어 볼륨 변화를 표시할 수 없습니다.</div>';
   }
   function kpiCard(icon, label, value, unit, foot, extra) {
     return '<div class="card kpi"><div class="label">' + ICONS[icon] + esc(label) + '</div><div class="value">' + esc(value) + '<small>' + esc(unit) + '</small></div><div class="foot">' + esc(foot) + '</div>' + (extra || '') + '</div>';
@@ -2907,7 +2823,8 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     var nLib = syncLibFromSession(WO.session);
     endSession();
     if (ok) toast('운동 기록 ' + b.recs.length + '건을 저장했습니다.' + (nLib ? ' 내 운동 ' + nLib + '개도 오늘 한 값으로 갱신했습니다.' : ''));
-    location.hash = '#records';
+    calFocus(b.recs[0].date);
+    location.hash = '#dashboard';
   }
 
   // 화면 그리기
@@ -3166,11 +3083,10 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     log: { title: '기록하기', sub: '체중·체지방률 등 몸 상태를 기록하세요', render: renderBody },
     exercises: { title: '내 운동', sub: '자주 하는 운동의 세트별 중량·횟수와 기구 사진을 저장·수정합니다', render: renderLib },
     edit: { title: '운동 기록 입력', sub: '지난 운동을 직접 기록하거나 저장된 기록을 고칩니다', render: function () { $('#view-title').textContent = editingId ? '운동 기록 수정' : '운동 기록 직접 입력'; if (!editingId) form.date.max = todayISO(); renderPreview(); } },
-    records: { title: '기록 조회', sub: '기록 검색·수정·삭제와 백업', render: renderRecords },
     analysis: { title: '분석 및 피드백', sub: '기록 데이터를 기준으로 계산한 규칙 기반 분석', render: function () { $('#a-from').max = todayISO(); $('#a-to').max = todayISO(); renderAnalysis(); } }
   };
   // P3: 상속 속성(#constructor, #__proto__ 등)을 화면 이름으로 받아들이지 않음
-  function currentView() { var h = location.hash.replace('#', ''); return Object.prototype.hasOwnProperty.call(VIEWS, h) ? h : 'workout'; }
+  function currentView() { var h = location.hash.replace('#', ''); if (h === 'records') return 'dashboard'; /* 예전 기록 조회 주소 */ return Object.prototype.hasOwnProperty.call(VIEWS, h) ? h : 'workout'; }
   function renderCurrent() {
     var v = currentView();
     $all('.view').forEach(function (el) { el.classList.toggle('active', el.id === 'view-' + v); });
@@ -3198,7 +3114,6 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       return '<label><input type="radio" name="type" value="' + k + '"' + (i === 0 ? ' checked' : '') + '><span class="opt-box">' + ICONS[k] + esc(TYPES[k].label) + '</span></label>';
     }).join('');
     $('#f-part').innerHTML = '<option value="">선택 안 함</option>' + BODY_PARTS.map(function (p) { return '<option>' + esc(p) + '</option>'; }).join('');
-    $('#q-type').innerHTML = '<option value="">전체</option>' + TYPE_KEYS.map(function (k) { return '<option value="' + k + '">' + esc(TYPES[k].label) + '</option>'; }).join('');
 
     Store.init();
     Lib.load();
@@ -3234,6 +3149,10 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     $('#cal-card').addEventListener('click', function (e) {
       var b = e.target.closest('[data-cal]');
       if (b) { var n = Number(b.getAttribute('data-cal')); if (n) calShift(n); else { calMonth = todayISO().slice(0, 7); calSel = todayISO(); } renderCalendar(); return; }
+      if (e.target.closest('[data-cal-add]')) { resetForm(); form.date.value = calSel; location.hash = '#edit'; return; }
+      if (e.target.closest('[data-cal-body-add]')) { bodyReset(); $('#b-date').value = calSel; location.hash = '#log'; return; }
+      var cb = e.target.closest('[data-cal-body]');
+      if (cb) { location.hash = '#log'; bodyEdit(cb.getAttribute('data-cal-body')); return; }
       var d = e.target.closest('[data-cal-d]');
       if (d) { calSel = d.getAttribute('data-cal-d'); renderCalendar(); var nb = $('[data-cal-d="' + calSel + '"]'); if (nb) nb.focus({ preventScroll: true }); }
     });
@@ -3241,8 +3160,9 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     form.addEventListener('input', renderPreview);
     form.addEventListener('change', function (e) { if (e.target.name === 'type') applyTypeVisibility(); });
     $('#btn-cancel').addEventListener('click', function () {
-      var wasEdit = !!editingId; resetForm();
-      location.hash = '#records';
+      var d = editingId ? form.date.value : null; resetForm();
+      if (d && isValidISO(d)) calFocus(d);
+      location.hash = '#dashboard';
     });
     document.addEventListener('click', function (e) {
       var t = e.target.closest('[data-action="sample"]'); if (t) { loadSample(); return; }
@@ -3263,9 +3183,6 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       save('주간 목표를 ' + fmt(Store.settings.weeklyGoalMin) + '분으로 저장했습니다.');
       renderCurrent();
     });
-    ['#q-from', '#q-to', '#q-type'].forEach(function (s) { $(s).addEventListener('change', renderRecords); });
-    $('#q-name').addEventListener('input', debounce(renderRecords, 120));
-    $('#q-reset').addEventListener('click', function () { $('#q-from').value = ''; $('#q-to').value = ''; $('#q-type').value = ''; $('#q-name').value = ''; renderRecords(); });
     $('#btn-csv').addEventListener('click', exportCSV);
     $('#btn-backup').addEventListener('click', exportJSON);
     $('#btn-restore').addEventListener('click', function () { $('#file-restore').click(); });
