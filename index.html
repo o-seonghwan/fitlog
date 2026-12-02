@@ -334,6 +334,17 @@ input[type="date"].input::-webkit-datetime-edit{padding:0}
 .chk[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:#04170A}
 .ex-acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 .ex-acts .grow{flex:1}
+.tm-line{display:flex;gap:6px;align-items:center;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-bottom:10px;padding-bottom:2px}
+.tm-line::-webkit-scrollbar{display:none}
+.tm-seg{display:inline-flex;flex:none;border:1px solid var(--line);border-radius:999px;padding:2px;background:var(--surface-2)}
+.tm-seg button,.tm-seg label{border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:700;padding:6px 10px;border-radius:999px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center}
+.tm-seg button.on,.tm-seg label:has(input:checked){background:rgba(34,197,94,.18);color:var(--green-hi)}
+.tm-seg label input{position:absolute;opacity:0;pointer-events:none}
+.tm-seg button:disabled{opacity:.55;cursor:default}
+.tm-time{display:inline-flex;align-items:center;gap:3px;flex:none}
+.tm-time .input{width:46px;height:36px;padding:0 4px;text-align:center;font-size:15px;font-variant-numeric:tabular-nums}
+.tm-time b{color:var(--muted);font-weight:700}
+.tm-line select.tm-pre{flex:1 1 0;width:auto;min-width:56px;max-width:120px;height:36px;padding:0 6px;font-size:13px}
 .tm-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
 .tm-set{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
 .tm-set .input{width:72px;height:40px;text-align:center;padding:0 6px;font-variant-numeric:tabular-nums}
@@ -915,6 +926,11 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
                 <span class="lbl">세트별 중량·횟수<span class="req">*</span><span class="opt">맨몸이면 중량을 비워 두세요</span></span>
                 <div id="lib-sets"></div>
                 <div class="ex-acts"><button class="btn sm" type="button" id="lib-set-add">+ 세트</button></div>
+              </div>
+              <div class="field full" data-lib-show="cardio stretching other">
+                <span class="lbl">운동할 때 시간 재기<span class="opt">운동하기에서 바꿔도 여기에 저장돼요</span></span>
+                <div class="tm-line"><div class="tm-seg" role="radiogroup" aria-label="시간 재는 방식"><label><input type="radio" name="lib-tmode" value="sw">스톱워치</label><label><input type="radio" name="lib-tmode" value="cd">타이머</label></div>
+                  <span class="tm-time"><input class="input" type="number" inputmode="numeric" min="0" max="180" step="1" id="lib-tmin" aria-label="타이머 분"><b>:</b><input class="input" type="number" inputmode="numeric" min="0" max="59" step="5" id="lib-tsec" aria-label="타이머 초"></span></div>
               </div>
               <div class="field" data-lib-show="cardio stretching other">
                 <label for="lib-duration">운동 시간<span class="opt">선택</span></label>
@@ -3359,7 +3375,8 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     } else {
       var du = optNum(d.duration, LIMITS.duration); if (du.err) e.push('운동 시간: ' + du.err); else it.duration = du.v;
       if (it.type === 'cardio') { var di = optNum(d.distance, LIMITS.distance); if (di.err) e.push('이동 거리: ' + di.err); else it.distance = di.v; }
-      if (d.tmode === 'cd') { it.tmode = 'cd'; it.target = clampTarget(d.target); }
+      if (d.tmode === 'cd') it.tmode = 'cd';
+      if (d.target != null && d.target !== '') it.target = clampTarget(d.target);
     }
     return { ok: !e.length, errors: e, item: it };
   }
@@ -3387,6 +3404,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     var p = [];
     if (it.duration) p.push(fmt(it.duration) + '분');
     if (it.distance) p.push(fmt(it.distance, 2) + 'km');
+    if (it.tmode === 'cd' && it.target) p.push('타이머 ' + clock(it.target * 1000));
     return p.join(' · ') || '시간·거리 미입력';
   }
   function libSorted() { return Lib.items.slice().sort(function (a, b) { return b.updatedAt - a.updatedAt; }); }
@@ -3447,6 +3465,9 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     $('#lib-part').value = it ? it.bodyPart : '';
     $('#lib-duration').value = it && it.duration ? it.duration : '';
     $('#lib-distance').value = it && it.distance ? it.distance : '';
+    var tg = it && it.target ? it.target : it && it.duration ? clampTarget(it.duration * 60) : 60;
+    $all('input[name="lib-tmode"]').forEach(function (r) { r.checked = r.value === (it && it.tmode === 'cd' ? 'cd' : 'sw'); });
+    $('#lib-tmin').value = Math.floor(tg / 60); $('#lib-tsec').value = pad(tg % 60);
     $('#lib-memo').value = it ? it.memo : '';
     libSets.set(it && it.type === 'strength' ? it.sets : emptySets(3));
     $('#lib-err').textContent = '';
@@ -3502,7 +3523,8 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     e.preventDefault();
     if (!libEd) return;
     var d = { name: $('#lib-name').value, type: $('#lib-type').value, bodyPart: $('#lib-part').value, memo: $('#lib-memo').value, photo: libEd.photo, muscles: libEd.muscles,
-      sets: libSets.sets, duration: $('#lib-duration').value, distance: $('#lib-distance').value };
+      sets: libSets.sets, duration: $('#lib-duration').value, distance: $('#lib-distance').value,
+      tmode: ($('input[name="lib-tmode"]:checked') || {}).value, target: (Math.max(0, Number($('#lib-tmin').value) || 0) * 60) + Math.min(59, Math.max(0, Number($('#lib-tsec').value) || 0)) };
     var res = validateLib(d);
     var dup = Lib.items.some(function (x) { return x.name === res.item.name && x.id !== libEd.id; });
     if (dup) res.errors.push('같은 이름의 운동이 이미 있습니다. 다른 이름을 쓰거나 기존 운동을 수정하세요.');
@@ -3808,6 +3830,25 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     x.accMs += d; x.runAt = null;
   }
   function timerText(x, now) { return x.tmode === 'cd' ? clock(Math.max(0, cdLeft(x, now)), true) : clock(x.accMs + runMs(x, now)); }
+  // 시간 재는 방식·타이머 시간을 내 운동에 바로 저장(없으면 새로 추가)
+  function rememberTimer(x) {
+    if (!x || x.type === 'strength') return;
+    var it = (x.libId && Lib.byId(x.libId)) || Lib.byName(x.name);
+    if (it && it.type !== x.type) return;
+    if (it && (it.tmode === 'cd' ? 'cd' : 'sw') === x.tmode && it.target === x.target) return;
+    var prev = Lib.items.slice(), now = Date.now();
+    if (it) {
+      var copy = {}; Object.keys(it).forEach(function (k) { copy[k] = it[k]; });
+      copy.tmode = x.tmode; copy.target = x.target; copy.updatedAt = now;
+      Lib.items = Lib.items.map(function (y) { return y.id === it.id ? copy : y; });
+    } else {
+      var nw = sanitizeLib({ id: newId(), name: x.name, type: x.type, bodyPart: x.bodyPart, memo: String(x.memo || '').trim().slice(0, 200), muscles: x.muscles, tmode: x.tmode, target: x.target, photo: '', sets: [], createdAt: now, updatedAt: now });
+      if (!nw) return;
+      Lib.items = Lib.items.concat([nw]); x.libId = nw.id; woSave();
+    }
+    libCommit(prev);
+  }
+  var rememberTimerSoon = debounce(function () { if (WO.session) WO.session.ex.forEach(function (x) { if (x.tDirty) { delete x.tDirty; rememberTimer(x); } }); }, 700);
   function cdFinish(x, now) {
     var end = x.runAt ? Math.min(now, x.runAt + (x.target * 1000 - x.cdAcc)) : now;
     stopRun(x, end);
@@ -4294,12 +4335,13 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     } else {
       var running = !!x.runAt, cd = x.tmode === 'cd', nowT = Date.now();
       detail.push(running ? (cd ? '타이머 진행 중' : '측정 중') : x.accMs ? '멈춤' : cd ? '타이머' : '스톱워치');
-      var tmBtn = function (m, label) { return '<button class="chip' + (x.tmode === m ? ' on' : '') + '" type="button" data-wo="tmode" data-mode="' + m + '" data-ex="' + id + '" aria-pressed="' + (x.tmode === m) + '"' + (running ? ' disabled' : '') + '>' + label + '</button>'; };
-      var tMin = Math.floor(x.target / 60), tSec = x.target % 60;
-      body = '<div class="tm-row" role="group" aria-label="시간 재는 방식">' + tmBtn('sw', '스톱워치') + tmBtn('cd', '타이머') + '</div>' +
-        (cd ? '<div class="tm-set"><input class="input" type="number" inputmode="numeric" min="0" max="180" step="1" aria-label="타이머 분" data-wo-in="tmin" data-ex="' + id + '" value="' + tMin + '"' + (running ? ' disabled' : '') + '><span>분</span>' +
-          '<input class="input" type="number" inputmode="numeric" min="0" max="59" step="5" aria-label="타이머 초" data-wo-in="tsec" data-ex="' + id + '" value="' + tSec + '"' + (running ? ' disabled' : '') + '><span>초</span>' +
-          (running ? '' : [30, 60, 120, 300, 600].map(function (sec) { return '<button class="chip' + (x.target === sec ? ' on' : '') + '" type="button" data-wo="tpre" data-sec="' + sec + '" data-ex="' + id + '">' + restLabel(sec) + '</button>'; }).join('')) + '</div>' : '') +
+      var tmBtn = function (m, label) { return '<button class="' + (x.tmode === m ? 'on' : '') + '" type="button" data-wo="tmode" data-mode="' + m + '" data-ex="' + id + '" aria-pressed="' + (x.tmode === m) + '"' + (running ? ' disabled' : '') + '>' + label + '</button>'; };
+      var tMin = Math.floor(x.target / 60), tSec = x.target % 60, dis = running ? ' disabled' : '';
+      body = '<div class="tm-line"><div class="tm-seg" role="group" aria-label="시간 재는 방식">' + tmBtn('sw', '스톱워치') + tmBtn('cd', '타이머') + '</div>' +
+        (cd ? '<span class="tm-time"><input class="input" type="number" inputmode="numeric" min="0" max="180" step="1" aria-label="타이머 분" data-wo-in="tmin" data-ex="' + id + '" value="' + tMin + '"' + dis + '><b>:</b>' +
+          '<input class="input" type="number" inputmode="numeric" min="0" max="59" step="5" aria-label="타이머 초" data-wo-in="tsec" data-ex="' + id + '" value="' + pad(tSec) + '"' + dis + '></span>' +
+          '<select class="input tm-pre" aria-label="타이머 빠른 선택" data-wo-in="tpre" data-ex="' + id + '"' + dis + '><option value="">빠른</option>' +
+          [30, 45, 60, 90, 120, 180, 300, 600, 900, 1200, 1800, 3600].map(function (sec) { return '<option value="' + sec + '">' + restLabel(sec) + '</option>'; }).join('') + '</select>' : '') + '</div>' +
         '<div class="big-clock' + (cd ? ' cd' : '') + '" data-timer="' + id + '" role="timer">' + timerText(x, nowT) + '</div>' +
         (cd && (x.rounds || x.accMs) ? '<div class="tm-sub">완료 ' + (x.rounds || 0) + '회 · 지금까지 ' + clock(x.accMs + runMs(x, nowT)) + '</div>' : '') +
         (x.type === 'cardio' ? '<div class="field"><label for="d-' + id + '">이동 거리<span class="opt">선택</span></label><div class="unit-wrap"><input class="input" id="d-' + id + '" type="number" inputmode="decimal" min="0" step="any" placeholder="0" data-wo-in="dist" data-ex="' + id + '" value="' + esc(x.distance) + '"><span class="unit">km</span></div></div>' : '') +
@@ -4466,8 +4508,8 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
         woSave(); focusSel = '[data-wo="timer"][data-ex="' + exId + '"]';
         break;
       case 'timer-reset': if (!x) return; x.accMs = 0; x.runAt = null; x.cdAcc = 0; x.rounds = 0; woSave(); break;
-      case 'tmode': if (!x || x.runAt) return; x.tmode = b.getAttribute('data-mode') === 'cd' ? 'cd' : 'sw'; x.cdAcc = 0; woSave(); focusSel = '[data-wo="tmode"][data-ex="' + exId + '"][data-mode="' + x.tmode + '"]'; break;
-      case 'tpre': if (!x || x.runAt) return; x.target = clampTarget(b.getAttribute('data-sec')); x.cdAcc = 0; woSave(); break;
+      case 'tmode': if (!x || x.runAt) return; x.tmode = b.getAttribute('data-mode') === 'cd' ? 'cd' : 'sw'; x.cdAcc = 0; woSave(); rememberTimer(x); focusSel = '[data-wo="tmode"][data-ex="' + exId + '"][data-mode="' + x.tmode + '"]'; break;
+      case 'tpre': if (!x || x.runAt) return; x.target = clampTarget(b.getAttribute('data-sec')); x.cdAcc = 0; woSave(); rememberTimer(x); break;
       case 'rest-adj': adjustRest(Number(b.getAttribute('data-sec'))); focusSel = '[data-wo="rest-adj"][data-sec="' + b.getAttribute('data-sec') + '"]'; break;
       case 'rest-start': if (woPaused(s)) resumeSession(); startRest(WO.prefs.restSec, ''); woSave(); break;
       case 'rest-skip': if (s) { s.rest = null; clearTimeout(woRestTimeout); woSave(); } break;
@@ -4497,8 +4539,14 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     if (!k || !WO.session) return;
     var x = findEx(el.getAttribute('data-ex')); if (!x) return;
     if (k === 'memo') { x.memo = String(el.value).slice(0, 200); woSaveSoon(); return; }
+    if (k === 'tpre') {
+      if (x.runAt || !el.value) return;
+      x.target = clampTarget(el.value); x.cdAcc = 0; woSave(); rememberTimer(x); renderWorkout();
+      return;
+    }
     if (k === 'tmin' || k === 'tsec') {
       if (x.runAt) return;
+      x.tDirty = true; rememberTimerSoon();
       var card = el.closest('.card.ex'), mi = Number($('[data-wo-in="tmin"]', card).value) || 0, se = Number($('[data-wo-in="tsec"]', card).value) || 0;
       x.target = clampTarget(Math.max(0, mi) * 60 + Math.min(59, Math.max(0, se))); x.cdAcc = 0;
       var big = $('[data-timer]', card); if (big) big.textContent = timerText(x, Date.now());
