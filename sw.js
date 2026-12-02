@@ -4,8 +4,9 @@
  * - 같은 주소(github.io)의 파일만 다루고, AI 서버·Gemini 요청은 건드리지 않음
  * - 기록 데이터(LocalStorage)는 서비스 워커와 관계없이 브라우저에 그대로 있음
  * - 서버가 보낸 휴식·타이머 끝 푸시 알림을 화면에 띄우고, 알림을 누르면 앱을 엶
+ * - 운동 방법(ex/guide.json)·동작 그림(ex/*.gif)은 새 파일이 바로 보이도록 네트워크 먼저
  */
-const CACHE = 'fitlog-shell-v3';
+const CACHE = 'fitlog-shell-v4';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png'];
 
 self.addEventListener('install', (e) => {
@@ -34,6 +35,16 @@ self.addEventListener('fetch', (e) => {
         if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put('./index.html', copy)); }
         return res;
       }).catch(() => caches.match('./index.html').then((r) => r || caches.match('./')))
+    );
+    return;
+  }
+  // 운동 방법·동작 그림(ex/): 새로 넣은 파일이 바로 보이도록 네트워크 먼저, 인터넷이 없으면 저장본
+  if (url.pathname.indexOf('/ex/') >= 0) {
+    e.respondWith(
+      fetch(req).then((res) => {
+        if (res && res.ok && res.type === 'basic') { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
+        return res;
+      }).catch(() => caches.match(req).then((r) => r || Response.error()))
     );
     return;
   }
