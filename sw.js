@@ -3,8 +3,9 @@
  * - 화면은 "네트워크 먼저": 인터넷이 되면 항상 최신 버전을 받고, 안 되면 저장해 둔 버전을 씀
  * - 같은 주소(github.io)의 파일만 다루고, AI 서버·Gemini 요청은 건드리지 않음
  * - 기록 데이터(LocalStorage)는 서비스 워커와 관계없이 브라우저에 그대로 있음
+ * - 서버가 보낸 휴식·타이머 끝 푸시 알림을 화면에 띄우고, 알림을 누르면 앱을 엶
  */
-const CACHE = 'fitlog-shell-v2';
+const CACHE = 'fitlog-shell-v3';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png'];
 
 self.addEventListener('install', (e) => {
@@ -43,4 +44,27 @@ self.addEventListener('fetch', (e) => {
       return res;
     }))
   );
+});
+
+// 휴식·타이머 끝 푸시 알림 (내용은 서버가 이 기기 키로 암호화해 보냄)
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = {}; }
+  const title = String(d.title || 'FitLog').slice(0, 60);
+  e.waitUntil(self.registration.showNotification(title, {
+    body: String(d.body || '').slice(0, 160),
+    tag: 'fitlog-' + String(d.tag || 'note').slice(0, 48),
+    renotify: true,
+    icon: 'icons/icon-192.png',
+    badge: 'icons/favicon-32.png',
+    vibrate: [300, 120, 300, 120, 500],
+    data: { url: './' }
+  }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    for (const c of list) { if (c.url.startsWith(self.registration.scope) && 'focus' in c) return c.focus(); }
+    return self.clients.openWindow('./#workout');
+  }));
 });

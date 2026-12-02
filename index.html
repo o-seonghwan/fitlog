@@ -2754,7 +2754,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     if (Auth.token) headers.Authorization = 'Bearer ' + Auth.token;
     if (opts.body) headers['Content-Type'] = 'application/json';
     return fetch(AI_PROXY_URL + path, { method: opts.method || (opts.body ? 'POST' : 'GET'), headers: headers, body: opts.body ? JSON.stringify(opts.body) : undefined,
-      signal: ctl ? ctl.signal : undefined, credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer' })
+      signal: ctl ? ctl.signal : undefined, credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', keepalive: !!opts.keepalive })
       .then(function (res) {
         clearTimeout(timer);
         return res.json().catch(function () { return {}; }).then(function (j) {
@@ -3830,6 +3830,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     try {
       window.localStorage.setItem(KEY_WORKOUT, JSON.stringify({ prefs: WO.prefs, session: WO.session, review: WO.review }));
       WO.failed = false;
+      setTimeout(pushSync, 0);
       return true;
     } catch (err) {
       if (!WO.failed) toast('운동 진행 상황을 브라우저에 저장하지 못했습니다. 페이지를 닫으면 사라질 수 있습니다.', 'error');
@@ -3923,9 +3924,68 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     var card = $('#wo-rest');
     if (card) { card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash'); }
     toast('휴식 끝! 다음 세트를 시작하세요.');
-    if (WO.prefs.notify && document.visibilityState !== 'visible' && 'Notification' in window && Notification.permission === 'granted') {
-      try { new Notification('FitLog · 휴식 끝', { body: (r.label ? r.label + ' 휴식이 끝났습니다. ' : '') + '다음 세트를 시작하세요.', tag: 'fitlog-rest' }); } catch (err) { /* 휴대폰 브라우저 등 미지원 */ }
-    }
+    localNote('FitLog · 휴식 끝', restNoteBody(r), 'rest');
+  }
+
+  // ---------- 휴식·타이머 끝 알림 ----------
+  // 로그인 + 알림 허용 시: 끝나는 시각을 서버에 예약해 두면 화면이 꺼지거나 앱을 닫아도 서버가 푸시 알림을 보냄.
+  // 앱을 보고 있는 동안 끝나는 경우(남은 3초 이내)는 예약을 취소하고 앱이 직접 알려 알림이 두 번 오지 않게 함.
+  var Push = { sub: null, key: null, sent: null, busy: false, failAt: 0 };
+  function pushSupported() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+  function pushReady() { return !!(WO.prefs.notify && Auth.loggedIn() && pushSupported() && Notification.permission === 'granted'); }
+  function restNoteBody(r) { return (r.label ? r.label + ' 휴식이 끝났습니다. ' : '') + '다음 세트를 시작하세요.'; }
+  function cdNoteBody(x) { return x.name + ' ' + clock(x.target * 1000) + '이(가) 끝났습니다.'; }
+  function keyBytes(b64) {
+    var t = String(b64).replace(/-/g, '+').replace(/_/g, '/'); while (t.length % 4) t += '=';
+    var bin = atob(t), out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  // 이 기기의 푸시 구독 (create가 아니면 이미 있는 것만)
+  function pushSub(create) {
+    if (Push.sub) return Promise.resolve(Push.sub);
+    if (!pushSupported()) return Promise.resolve(null);
+    return navigator.serviceWorker.ready.then(function (reg) {
+      return reg.pushManager.getSubscription().then(function (cur) {
+        if (cur || !create) return cur;
+        var k = Push.key ? Promise.resolve(Push.key) : api('/push/key', { timeout: 10000 }).then(function (j) { Push.key = j.key; return j.key; });
+        return k.then(function (key) { return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) }); });
+      });
+    }).then(function (cur) { Push.sub = cur || null; return Push.sub; });
+  }
+  function pushDesired() {
+    var s = WO.session, out = [], now = Date.now(), vis = document.visibilityState === 'visible';
+    if (!s || woPaused(s) || WO.review) return out;
+    var add = function (tag, at, title, body) { if (at - now > (vis ? 3000 : 500)) out.push({ tag: tag, at: Math.round(at / 1000) * 1000, title: title, body: body }); };
+    if (s.rest && !s.rest.fired) add('rest', s.rest.endAt, 'FitLog · 휴식 끝', restNoteBody(s.rest));
+    s.ex.forEach(function (x) { if (x.runAt && x.tmode === 'cd') add('cd-' + String(x.id).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40), x.runAt + x.target * 1000 - x.cdAcc, 'FitLog · 타이머 끝', cdNoteBody(x)); });
+    return out.slice(0, 6);
+  }
+  // 원하는 예약 목록이 바뀌었을 때만 서버에 보냄(빈 목록 = 모두 취소)
+  function pushSync() {
+    if (!Auth.loggedIn() || !pushSupported() || Push.busy) return;
+    var ready = pushReady(), jobs = ready ? pushDesired() : [];
+    var sig = JSON.stringify(jobs.map(function (j) { return [j.tag, j.at]; }));
+    if (sig === Push.sent || Date.now() - Push.failAt < 5000) return;
+    Push.busy = true;
+    pushSub(ready && jobs.length > 0).then(function (sub) {
+      if (!sub) { Push.sent = sig; return; }   // 구독이 없으면 취소할 것도 없음
+      var now = Date.now();
+      return api('/push/jobs', { body: { sub: sub.toJSON(), jobs: jobs.map(function (j) { return { tag: j.tag, in: Math.max(0, j.at - now), title: j.title, body: j.body }; }) }, timeout: 10000, keepalive: true })
+        .then(function () { Push.sent = sig; });
+    }).catch(function (err) {
+      Push.failAt = Date.now();
+      if (err && err.code === 'bad_sub') Push.sub = null;
+    }).then(function () { Push.busy = false; });
+  }
+  // 서버 푸시가 맡지 않을 때(로그인 안 함 등) 앱이 살아 있으면 직접 띄움
+  function localNote(title, body, tag) {
+    if (!WO.prefs.notify || document.visibilityState === 'visible' || !('Notification' in window) || Notification.permission !== 'granted') return;
+    if (pushReady() && Push.sent && Push.sent !== '[]') return;
+    var opts = { body: body, tag: 'fitlog-' + tag, icon: 'icons/icon-192.png', vibrate: [300, 120, 300, 120, 500] };
+    if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+      navigator.serviceWorker.ready.then(function (reg) { return reg.showNotification(title, opts); }).catch(function () { /* 미지원 */ });
+    } else { try { new Notification(title, opts); } catch (err) { /* 휴대폰 브라우저 등 미지원 */ } }
   }
 
   // 1초에 4번: 시계·타이머 숫자만 갱신
@@ -3973,9 +4033,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     woSave();
     buzz([300, 120, 300, 120, 500]);
     toast(x.name + ' ' + clock(x.target * 1000) + ' 완료!');
-    if (WO.prefs.notify && document.visibilityState !== 'visible' && 'Notification' in window && Notification.permission === 'granted') {
-      try { new Notification('FitLog · 타이머 끝', { body: x.name + ' ' + clock(x.target * 1000) + '이(가) 끝났습니다.', tag: 'fitlog-timer' }); } catch (err) { /* 미지원 */ }
-    }
+    localNote('FitLog · 타이머 끝', cdNoteBody(x), 'cd-' + x.id);
     if (currentView() === 'workout' && !WO.review) {
       renderWorkout();
       var c = document.getElementById('exc-' + x.id); if (c) { c.classList.remove('done-flash'); void c.offsetWidth; c.classList.add('done-flash'); }
@@ -3983,6 +4041,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
   }
   function woTick() {
     var s = WO.session;
+    pushSync();
     if (!s) { updateLiveBar(); return; }
     var now = Date.now(), r = s.rest;
     s.ex.forEach(function (x) { if (x.runAt && x.tmode === 'cd' && cdLeft(x, now) <= 0) cdFinish(x, now); });
@@ -4626,8 +4685,13 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       tg('autoRest', '세트 완료 후 자동 휴식', '세트를 체크하면 휴식 타이머가 바로 시작됩니다') +
       tg('vibrate', '진동 알림', canVib ? '휴식이 끝나면 진동합니다' : '이 브라우저는 진동을 지원하지 않습니다(iPhone 등)', !canVib) +
       tg('wake', '화면 켜짐 유지', canWake ? '운동하는 동안 화면이 꺼지지 않게 합니다' : '이 브라우저에서는 지원하지 않습니다', !canWake) +
-      tg('notify', '브라우저 알림', canNotify ? '다른 탭·창을 보고 있을 때 휴식 끝을 알림으로 띄웁니다(PC 브라우저)' : '이 브라우저에서는 지원하지 않습니다', !canNotify) +
-      '</div><p class="faint" style="font-size:12.5px;margin:12px 0 0">화면이 꺼지거나 다른 앱으로 전환하면 브라우저가 페이지를 멈춰 알림이 늦거나 오지 않을 수 있습니다. 돌아오면 남은 휴식 시간은 정확히 다시 계산됩니다.</p></div>';
+      tg('notify', '휴식·타이머 끝 알림', !canNotify ? (isIOS() && !isStandalone() ? '아이폰은 홈 화면에 추가한 앱에서 켤 수 있습니다(iOS 16.4 이상)' : '이 브라우저에서는 지원하지 않습니다')
+        : !pushSupported() ? '다른 탭·창을 보고 있을 때 알림을 띄웁니다'
+        : Auth.loggedIn() ? '화면이 꺼지거나 앱을 닫아도 휴식·타이머가 끝나면 알림이 옵니다'
+        : '지금은 앱이 열려 있을 때만 알립니다. 로그인하면 화면이 꺼져도 알림이 옵니다', !canNotify) +
+      '</div><p class="faint" style="font-size:12.5px;margin:12px 0 0">' + (Auth.loggedIn() && pushSupported()
+        ? '알림은 서버가 보내므로 1~3초 늦을 수 있고, 휴대폰의 방해 금지·집중 모드나 배터리 절약 설정을 따릅니다. 아이폰은 이 알림으로 진동합니다.'
+        : '화면이 꺼지거나 다른 앱으로 전환하면 브라우저가 페이지를 멈춰 진동·알림이 늦거나 오지 않을 수 있습니다. 돌아오면 남은 휴식 시간은 정확히 다시 계산됩니다.') + '</p></div>';
   }
   function woReviewHtml(s) {
     var items = s.ex.map(function (x) {
@@ -4781,12 +4845,17 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     var el = e.target, pk = el.getAttribute('data-wo-pref');
     if (pk) {
       WO.prefs[pk] = el.checked;
+      var subNow = function () {
+        if (!Auth.loggedIn() || !pushSupported()) return;
+        pushSub(true).then(function () { Push.sent = null; pushSync(); }).catch(function () { toast('이 기기를 알림 받을 기기로 등록하지 못했습니다. 잠시 뒤 다시 켜 보세요.', 'error'); });
+      };
+      if (pk === 'notify' && el.checked && Notification.permission === 'granted') subNow();
       if (pk === 'notify' && el.checked && Notification.permission !== 'granted') {
         var called = false;
         var done = function (perm) {
           if (called) return;
           called = true;
-          if (perm === 'granted') return;
+          if (perm === 'granted') { subNow(); return; }
           WO.prefs.notify = false; el.checked = false; woSave();
           toast('브라우저 알림 권한이 허용되지 않아 알림을 켜지 못했습니다.', 'error');
         };
