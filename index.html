@@ -4432,7 +4432,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
   var KEY_WORKOUT = 'fitlog.workout.v1';
   var REST_PRESETS = [30, 60, 90, 120, 180];
   var MAX_EX = 30, RING_C = 326.73;
-  var WO = { prefs: { restSec: 90, autoRest: true, vibrate: true, notify: false, wake: true }, session: null, review: false, failed: false };
+  var WO = { prefs: { restSec: 90, autoRest: true, vibrate: true, sound: false, notify: false, wake: true }, session: null, review: false, failed: false };
   var woTimer = null, woRestTimeout = null, woRestSt = null, wakeLock = null, wakePending = false;
   var FIELD_LABEL = { date: '날짜', type: '종류', name: '운동명', duration: '운동 시간', weight: '중량', reps: '반복 횟수', sets: '세트 수', distance: '거리', memo: '메모' };
 
@@ -4512,7 +4512,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       if (!d || typeof d !== 'object') return;
       var p = d.prefs && typeof d.prefs === 'object' ? d.prefs : {};
       WO.prefs = { restSec: p.restSec == null ? 90 : clampRest(p.restSec), autoRest: p.autoRest !== false,
-        vibrate: p.vibrate !== false, notify: p.notify === true, wake: p.wake !== false };
+        vibrate: p.vibrate !== false, sound: p.sound === true, notify: p.notify === true, wake: p.wake !== false };
       WO.session = sanitizeSession(d.session);
       WO.review = !!(WO.session && d.review === true);
     } catch (err) {
@@ -4540,6 +4540,29 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     if (!WO.prefs.vibrate || typeof navigator.vibrate !== 'function') return;
     try { navigator.vibrate(pattern); } catch (err) { /* 미지원 */ }
   }
+  // 소리 알림: 앱 화면이 켜져 있을 때 짧은 알림음 (이어폰을 끼면 이어폰으로 나옴)
+  // 브라우저는 사용자가 화면을 누른 뒤에만 소리를 허락하므로, 누를 때마다 오디오를 깨워 둠
+  var chimeCtx = null;
+  function chimeUnlock() {
+    if (!WO.prefs.sound) return null;
+    var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+    try { if (!chimeCtx) chimeCtx = new AC(); if (chimeCtx.state === 'suspended') chimeCtx.resume(); } catch (err) { chimeCtx = null; }
+    return chimeCtx;
+  }
+  function chime() {
+    if (!WO.prefs.sound || document.visibilityState !== 'visible') return;
+    var ctx = chimeUnlock(); if (!ctx) return;
+    try {
+      var t0 = ctx.currentTime + 0.02;
+      [[880, 0, 0.16], [880, 0.26, 0.16], [1320, 0.52, 0.42]].forEach(function (n) {
+        var o = ctx.createOscillator(), g = ctx.createGain(), t = t0 + n[1];
+        o.type = 'sine'; o.frequency.value = n[0];
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.35, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + n[2]);
+        o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + n[2] + 0.02);
+      });
+    } catch (err) { /* 미지원 */ }
+  }
+  document.addEventListener('pointerdown', function () { if (WO.prefs.sound && WO.session && (!chimeCtx || chimeCtx.state !== 'running')) chimeUnlock(); }, true);
   function woWake() {
     var want = !!(WO.session && WO.prefs.wake && document.visibilityState === 'visible');
     if (want && !wakeLock && !wakePending && navigator.wakeLock && navigator.wakeLock.request) {
@@ -4615,7 +4638,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     var r = WO.session.rest;
     r.fired = true;
     woSave();
-    buzz([300, 120, 300, 120, 500]);
+    buzz([300, 120, 300, 120, 500]); chime();
     var card = $('#wo-rest');
     if (card) { card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash'); }
     toast('휴식 끝! 다음 세트를 시작하세요.');
@@ -4726,7 +4749,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     stopRun(x, end);
     x.cdAcc = 0; x.rounds = (x.rounds || 0) + 1;
     woSave();
-    buzz([300, 120, 300, 120, 500]);
+    buzz([300, 120, 300, 120, 500]); chime();
     toast(x.name + ' ' + clock(x.target * 1000) + ' 완료!');
     localNote('FitLog · 타이머 끝', cdNoteBody(x), 'cd-' + x.id);
     if (currentView() === 'workout' && !WO.review) {
@@ -5561,7 +5584,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     return '<p class="faint wo-note">기본 휴식 시간 ' + restLabel(WO.prefs.restSec) + ' · 진동·화면 켜짐·알림은 <a href="#settings" data-set-go="workout">설정 → 운동</a>에서 바꿀 수 있습니다.</p>';
   }
   function woPrefsHtml() {
-    var p = WO.prefs, canVib = typeof navigator.vibrate === 'function', canNotify = 'Notification' in window, canWake = !!navigator.wakeLock;
+    var p = WO.prefs, canVib = typeof navigator.vibrate === 'function', canSound = !!(window.AudioContext || window.webkitAudioContext), canNotify = 'Notification' in window, canWake = !!navigator.wakeLock;
     var tg = function (key, title, desc, disabled) {
       return '<label class="toggle' + (disabled ? ' off' : '') + '"><input type="checkbox" data-wo-pref="' + key + '"' + (p[key] && !disabled ? ' checked' : '') + (disabled ? ' disabled' : '') + '><span>' + esc(title) + '<small>' + esc(desc) + '</small></span></label>';
     };
@@ -5573,6 +5596,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       '<div class="prefs mt">' +
       tg('autoRest', '세트 완료 후 자동 휴식', '세트를 체크하면 휴식 타이머가 바로 시작됩니다') +
       tg('vibrate', '진동 알림', canVib ? '휴식이 끝나면 진동합니다' : '이 브라우저는 진동을 지원하지 않습니다(iPhone 등)', !canVib) +
+      tg('sound', '소리 알림', canSound ? '휴식·타이머가 끝나면 짧은 알림음을 냅니다. 이어폰을 끼면 이어폰으로 나오고, 앱 화면이 켜져 있을 때만 울립니다' : '이 브라우저는 소리 재생을 지원하지 않습니다', !canSound) +
       tg('wake', '화면 켜짐 유지', canWake ? '운동하는 동안 화면이 꺼지지 않게 합니다' : '이 브라우저에서는 지원하지 않습니다', !canWake) +
       tg('notify', '휴식·타이머 끝 알림', !canNotify ? (isIOS() && !isStandalone() ? '아이폰은 홈 화면에 추가한 앱에서 켤 수 있습니다(iOS 16.4 이상)' : '이 브라우저에서는 지원하지 않습니다')
         : !pushSupported() ? '다른 탭·창을 보고 있을 때 알림을 띄웁니다'
@@ -5757,6 +5781,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     var el = e.target, pk = el.getAttribute('data-wo-pref');
     if (pk) {
       WO.prefs[pk] = el.checked;
+      if (pk === 'sound' && el.checked) chime();   // 켜면 바로 한 번 들려 줌 (누른 순간이라 소리가 허락됨)
       var subNow = function () {
         if (!Auth.loggedIn() || !pushSupported()) return;
         pushSub(true).then(function () { Push.sent = null; pushSync(); }).catch(function () { toast('이 기기를 알림 받을 기기로 등록하지 못했습니다. 잠시 뒤 다시 켜 보세요.', 'error'); });
