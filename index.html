@@ -1284,7 +1284,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     ['버피', '', '대퇴사두근,대흉근', '전면삼각근,복근', '전신'], ['케틀벨 스윙', '', '둔근,햄스트링', '척추기립근,전완근', '전신'],
     // 초보자가 헬스장에서 자주 하는 운동 추가분
     ['스미스 머신 벤치프레스', '스미스벤치', '대흉근', '삼두근,전면삼각근'], ['인클라인 체스트 프레스', '', '대흉근', '전면삼각근,삼두근'],
-    ['인클라인 푸시업', '', '대흉근', '삼두근,전면삼각근'], ['무릎 푸시업', '', '대흉근', '삼두근,전면삼각근'],
+    ['인클라인 푸시업', '', '대흉근', '삼두근,전면삼각근'], ['무릎 푸시업', '', '대흉근', '삼두근,전면삼각근'], ['어시스트 딥스', '어시스티드딥스|딥스머신', '대흉근,삼두근', '전면삼각근'],
     ['어시스트 풀업', '어시스티드풀업', '광배근', '이두근,후면삼각근'], ['클로즈그립 랫풀다운', '', '광배근', '이두근'],
     ['인버티드 로우', '', '광배근', '승모근,후면삼각근,이두근'], ['케이블 풀오버', '풀오버', '광배근', '대흉근,삼두근'],
     ['스미스 머신 숄더 프레스', '', '전면삼각근', '측면삼각근,삼두근'], ['케이블 사이드 레이즈', '케이블레터럴레이즈', '측면삼각근', ''],
@@ -1318,7 +1318,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     '힙 어브덕션': 'hip-abduction', '힙 어덕션': 'hip-adduction', '카프 레이즈': 'calf-raise', '굿모닝': 'good-morning',
     '크런치': 'crunch', '레그 레이즈': 'leg-raise', '행잉 레그 레이즈': 'hanging-leg-raise', '플랭크': 'plank', '사이드 플랭크': 'side-plank',
     '월 싯': 'wall-sit', '데드 행': 'dead-hang', '러시안 트위스트': 'russian-twist', '케이블 우드찹': 'cable-woodchop', '버피': 'burpee', '케틀벨 스윙': 'kettlebell-swing',
-    '스미스 머신 벤치프레스': 'smith-bench-press', '인클라인 체스트 프레스': 'incline-chest-press', '인클라인 푸시업': 'incline-push-up', '무릎 푸시업': 'knee-push-up',
+    '스미스 머신 벤치프레스': 'smith-bench-press', '인클라인 체스트 프레스': 'incline-chest-press', '인클라인 푸시업': 'incline-push-up', '무릎 푸시업': 'knee-push-up', '어시스트 딥스': 'assisted-dips',
     '어시스트 풀업': 'assisted-pull-up', '클로즈그립 랫풀다운': 'close-grip-lat-pulldown', '인버티드 로우': 'inverted-row', '케이블 풀오버': 'cable-pullover',
     '스미스 머신 숄더 프레스': 'smith-shoulder-press', '케이블 사이드 레이즈': 'cable-lateral-raise', '이지바 컬': 'ez-bar-curl', '컨센트레이션 컬': 'concentration-curl',
     '리버스 컬': 'reverse-curl', '로프 푸시다운': 'rope-pushdown', '벤치 딥스': 'bench-dips', '스미스 머신 스쿼트': 'smith-squat', '스모 스쿼트': 'sumo-squat',
@@ -2422,7 +2422,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       renderCurrent();
     });
   }
-  // 기본 운동(117개, 별칭 포함)이 아닌 운동만: 내 운동 항목, 그 운동의 기록, AI로 받은 운동 방법
+  // 기본 운동(118개, 별칭 포함)이 아닌 운동만: 내 운동 항목, 그 운동의 기록, AI로 받은 운동 방법
   function resetCustom() {
     var isCustom = function (name) { return !exOf(name); };
     var libs = Lib.items.filter(function (it) { return isCustom(it.name); });
@@ -4973,7 +4973,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     var memoBox = '<div class="ex-memo"><label for="mm-' + id + '">메모<span class="opt">운동 방법·기구 설정 등 · 내 운동에 저장돼 다음에도 보여요</span></label>' +
       '<textarea class="input" id="mm-' + id + '" maxlength="200" rows="2" placeholder="예: 견갑 고정, 내릴 때 3초" data-wo-in="memo" data-ex="' + id + '">' + esc(x.memo || '') + '</textarea></div>';
     var focusBtn = !isCur && !fin ? '<button class="btn sm" type="button" data-wo="focus" data-ex="' + id + '">이 운동 하기</button>' : '';
-    var gx = exOf(x.name), gcu = !gx && (AI.ready('howto') || howtoMap()[howtoKey(x.name)]) ? customGid(x.name, x.type) : '', ggid = gx ? gx.id : gcu, gopen = ggid && woGuide[ggid];
+    var noG = x.type === 'stretching', gx = noG ? null : exOf(x.name), gcu = !gx && !noG && (AI.ready('howto') || howtoMap()[howtoKey(x.name)]) ? customGid(x.name, x.type) : '', ggid = gx ? gx.id : gcu, gopen = ggid && woGuide[ggid];
     var guideBtn = ggid ? '<button class="btn sm ghost" type="button" data-wo="guide" data-gid="' + ggid + '" aria-expanded="' + !!gopen + '">' + (gopen ? '접기' : '방법') + '</button>' : '';
     var guidePanel = gopen ? '<div class="ex-guide">' + (gx ? exGuideHtml(gx) : customGuideHtml(gcu)) + '</div>' : '';
     var head = lib && lib.photo ? '<button class="ex-photo" type="button" data-photo="' + esc(lib.id) + '" aria-label="' + esc(x.name) + ' 기구 사진 크게 보기"><img src="' + esc(lib.photo) + '" alt=""></button>' : '<span class="ico t-' + x.type + '">' + ICONS[x.type] + '</span>';
@@ -5012,7 +5012,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       var a = autoCond({ type: 'strength', muscles: mus, bodyPart: c.part, sets: [] }, s);
       tag = '<span class="cond-b ' + a.cond + '" style="cursor:default">' + (a.cond === 'pre' ? '선피로' : '첫 운동') + '</span>';
     }
-    var g = exOf(c.name), cg = !g && (AI.ready('howto') || howtoMap()[howtoKey(c.name)]) ? customGid(c.name, c.type) : '', gid = g ? g.id : cg, open = gid && woGuide[gid];
+    var noG = c.type === 'stretching', g = noG ? null : exOf(c.name), cg = !g && !noG && (AI.ready('howto') || howtoMap()[howtoKey(c.name)]) ? customGid(c.name, c.type) : '', gid = g ? g.id : cg, open = gid && woGuide[gid];
     return '<div class="pick-row"><div class="pm"><b>' + esc(c.name) + '<span class="pick-src">' + esc(c.src) + '</span></b><small>' + esc(mus ? muscleText(mus) : TYPES[c.type].short) + '</small></div>' + tag +
       (gid ? '<button class="btn sm ghost" type="button" data-wo="guide" data-gid="' + gid + '" aria-expanded="' + !!open + '">' + (open ? '접기' : '방법') + '</button>' : '') +
       '<button class="btn sm primary" type="button" data-wo="pick" data-name="' + esc(c.name) + '" data-type="' + c.type + '" data-part="' + esc(c.part) + '"' + (c.lib ? ' data-lib="' + esc(c.lib.id) + '"' : '') + '>' + ICONS.plus + '추가</button></div>' + (open ? (g ? exGuideHtml(g) : customGuideHtml(cg)) : '');
@@ -5104,7 +5104,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
   // 새 운동을 추가할 때(again 없음) 한 번 묻고, 이미 받았거나 "받지 않음"을 고른 운동은 다시 묻지 않음 (again: "방법" 칸에서 받기·다시 받기)
   function howtoOffer(name, type, again) {
     name = cleanName(name);
-    if (!name || exOf(name) || !AI.ready('howto')) return;
+    if (!name || type === 'stretching' || exOf(name) || !AI.ready('howto')) return;   // 스트레칭은 운동 방법을 받지 않음
     var k = howtoKey(name), m = howtoMap();
     if (!k || Howto.wait[k] || (!again && m[k])) return;
     var shared = aiMode() === 'shared';
