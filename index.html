@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0A0A0B">
 <link rel="manifest" href="manifest.webmanifest">
@@ -33,6 +33,7 @@ try { var fs0 = JSON.parse(localStorage.getItem('fitlog.settings.v1') || '{}'), 
 *{box-sizing:border-box}
 [hidden]{display:none!important}   /* display를 지정한 요소(.field 등)도 hidden이면 확실히 숨김 */
 html,body{margin:0}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased;word-break:keep-all}
 button,input,select,textarea{font:inherit;color:inherit}
 a{color:inherit}
@@ -2320,7 +2321,22 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     return { id: safeId(x.id), name: cleanName(x.name).slice(0, 40), type: type, bodyPart: BODY_PARTS.indexOf(x.bodyPart) >= 0 ? x.bodyPart : '',
       sets: (Array.isArray(x.sets) ? x.sets : []).slice(0, LIMITS.sets).map(function (st) { return { w: shortStr(st && st.w), r: shortStr(st && st.r) }; }),
       minutes: shortStr(x.minutes), distance: shortStr(x.distance), memo: String(x.memo || '').slice(0, 200),
-      muscles: cleanMuscles(x.muscles), libId: typeof x.libId === 'string' ? x.libId : null };
+      muscles: cleanMuscles(x.muscles), libId: typeof x.libId === 'string' ? x.libId : null, condSet: x.condSet === 'pre' || x.condSet === 'fresh' ? x.condSet : null };
+  }
+  // 첫 운동/선피로: 목록에서 이 운동보다 위에 있고 입력이 있는 운동을 먼저 한 것으로 봄 (운동하기와 같은 기준)
+  function pwDone(y) { return y.type === 'strength' ? y.sets.some(function (st) { return posNum(st.r); }) : !!(y.muscles && posNum(y.minutes)); }
+  function pwCond(x) {
+    if (x.type !== 'strength') return null;
+    var a = condFrom(x, PW.ex.slice(0, PW.ex.indexOf(x)).filter(pwDone));
+    return { cond: x.condSet || a.cond, auto: a.cond, hits: a.hits, manual: !!x.condSet && x.condSet !== a.cond };
+  }
+  function pwCondHtml(x) {
+    var c = pwCond(x); if (!c) return '';
+    var t = c.cond === 'pre' ? '선피로' : '첫 운동';
+    return '<button class="cond-b ' + c.cond + '" type="button" data-pw="cond" data-ex="' + esc(x.id) + '" aria-label="상태 바꾸기: 지금 ' + t + '">' + t + '</button><span class="cond-why">' + esc(condWhy(c, true)) + '</span>';
+  }
+  function pwRefreshConds() {
+    PW.ex.forEach(function (x) { var el = $('#pwcond-' + x.id); if (el) el.innerHTML = pwCondHtml(x); });
   }
   function pwLoad() {
     if (pwLoaded) return; pwLoaded = true;
@@ -2350,7 +2366,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     if (TYPE_KEYS.indexOf(type) < 0) type = src ? src.type : 'strength';
     if (part == null || (lib && part === '')) part = src ? src.bodyPart : (part || '');
     var x = { id: newId(), name: lib ? lib.name : name, type: type, bodyPart: BODY_PARTS.indexOf(part) >= 0 ? part : '', sets: [], minutes: '', distance: '', memo: '', libId: lib ? lib.id : null,
-      muscles: type === 'strength' || type === 'other' ? cleanMuscles(musclesFor(lib ? lib.name : name, lib)) : null };
+      muscles: type === 'strength' || type === 'other' ? cleanMuscles(musclesFor(lib ? lib.name : name, lib)) : null, condSet: null };
     if (type === 'strength') {
       var prev = lib && lib.type === 'strength' ? lib.sets.slice() : [];
       if (!prev.length && last && last.type === 'strength') last.recs.forEach(function (r) { prev = prev.concat(setsOf(r)); });
@@ -2361,7 +2377,14 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       if (lib && lib.duration) x.minutes = String(lib.duration); else if (lr && lr.duration) x.minutes = String(lr.duration);
       if (type === 'cardio') { if (lib && lib.distance) x.distance = String(lib.distance); else if (lr && lr.distance) x.distance = String(lr.distance); }
     }
-    PW.ex.push(x); pwSave();
+    PW.ex.push(x);
+    // 같은 상태(첫 운동/선피로)로 했던 최근 기록이 있으면 그 세트를 불러옴 (운동하기와 같음)
+    var c0 = pwCond(x), same = c0 ? lastDayOf(x.name, c0.cond) : null;
+    if (same && same.type === 'strength' && same.recs.some(function (r) { return r.cond; })) {
+      var ps = []; same.recs.forEach(function (r) { ps = ps.concat(setsOf(r)); });
+      if (ps.length) x.sets = ps.slice(0, LIMITS.sets).map(function (p) { return { w: p.w ? String(p.w) : '', r: p.r ? String(p.r) : '' }; });
+    }
+    pwSave();
     return true;
   }
   function pwRoutine(id) {
@@ -2385,8 +2408,8 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     return '운동 <b>' + PW.ex.length + '</b> · 세트 <b>' + sets + '</b> · 볼륨 <b>' + fmt(vol, 0) + 'kg</b>';
   }
   function pwExHtml(x) {
-    var id = esc(x.id), lib = x.libId ? Lib.byId(x.libId) : null, last = lastDayOf(x.name);
-    var lastTxt = last ? '지난 기록 ' + md(last.date) + ' · ' + last.recs.map(function (r) { return describeRecord(r) || TYPES[r.type].short; }).join(', ') : '';
+    var cnd = pwCond(x), id = esc(x.id), lib = x.libId ? Lib.byId(x.libId) : null, last = lastDayOf(x.name, cnd ? cnd.cond : null);
+    var lastTxt = last ? '지난 기록' + (cnd ? '(' + (cnd.cond === 'pre' ? '선피로' : '첫 운동') + ')' : '') + ' ' + md(last.date) + ' · ' + last.recs.map(function (r) { return describeRecord(r) || TYPES[r.type].short; }).join(', ') : '';
     var minF = function (req) {
       return '<div class="field"><label for="pmin-' + id + '">운동 시간' + (req ? '<span class="req">*</span>' : '<span class="opt">선택</span>') + '</label><div class="unit-wrap"><input class="input" id="pmin-' + id + '" type="number" inputmode="decimal" min="0" step="any" placeholder="0" data-pw-in="min" data-ex="' + id + '" value="' + esc(x.minutes) + '"><span class="unit">분</span></div></div>';
     };
@@ -2411,7 +2434,8 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     var guidePanel = gopen ? '<div class="ex-guide">' + (gx ? exGuideHtml(gx) : customGuideHtml(gcu)) + '</div>' : '';
     var head = lib && lib.photo ? '<button class="ex-photo" type="button" data-photo="' + esc(lib.id) + '" aria-label="' + esc(x.name) + ' 기구 사진 크게 보기"><img src="' + esc(lib.photo) + '" alt=""></button>' : '<span class="ico t-' + x.type + '">' + ICONS[x.type] + '</span>';
     return '<div class="card ex" id="pwc-' + id + '"><div class="ex-h">' + head + '<div class="meta"><div class="name">' + esc(x.name) + '</div><div class="detail" data-pw-detail="' + id + '">' + esc(pwDetail(x)) + '</div>' +
-      (x.muscles ? '<div class="mus-line">' + esc(muscleText(x.muscles)) + '</div>' : '') + (lastTxt ? '<div class="last">' + esc(lastTxt) + '</div>' : '') + '</div>' + guideBtn +
+      (x.muscles ? '<div class="mus-line">' + esc(muscleText(x.muscles)) + '</div>' : '') + (lastTxt ? '<div class="last">' + esc(lastTxt) + '</div>' : '') +
+      (cnd ? '<div class="cond-row" id="pwcond-' + id + '">' + pwCondHtml(x) + '</div>' : '') + '</div>' + guideBtn +
       '<button class="btn sm icon ghost" type="button" data-pw="del-ex" data-ex="' + id + '" aria-label="' + esc(x.name) + ' 삭제">' + ICONS.trash + '</button></div>' + guidePanel + body + memo + '</div>';
   }
   function pwRender() {
@@ -2446,6 +2470,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
         if (bad) return;
         if (!log.length) { errs.push(x.name + ' · 세트를 하나 이상 입력하세요.'); return; }
         input.setLog = log; input.muscles = x.muscles;
+        var cc = pwCond(x); if (cc) { input.cond = cc.cond; input.preBy = cc.cond === 'pre' ? cc.hits.map(function (h) { return h.m; }) : null; }
       } else if (x.type === 'cardio') input.distance = x.distance;
       var res = validate(input);
       if (!res.ok) { var k = Object.keys(res.errors)[0]; errs.push(x.name + ' · ' + (FIELD_LABEL[k] || k) + ': ' + res.errors[k]); return; }
@@ -2479,6 +2504,12 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
           focusSel = '[data-pw="add-set"][data-ex="' + x.id + '"]'; break;
         case 'del-set': if (!x || !x.sets[i]) return; x.sets.splice(i, 1); focusSel = '[data-pw="add-set"][data-ex="' + x.id + '"]'; break;
         case 'del-ex': if (!x) return; PW.ex = PW.ex.filter(function (y) { return y !== x; }); break;
+        case 'cond': {
+          var cc = pwCond(x); if (!cc) return;
+          var want = cc.cond === 'pre' ? 'fresh' : 'pre';
+          x.condSet = want === cc.auto ? null : want;
+          focusSel = '[data-pw="cond"][data-ex="' + x.id + '"]'; break;
+        }
         case 'guide': {
           var gid = b.getAttribute('data-gid');
           if (woGuide[gid]) delete woGuide[gid]; else { woGuide[gid] = 1; if (gid.indexOf('c-') !== 0) guideLoad(); }
@@ -2501,7 +2532,9 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     box.addEventListener('change', function (e) {
       var el = e.target;
       if (el.id === 'pw-date') { PW.date = isValidISO(el.value) ? (el.value > todayISO() ? todayISO() : el.value) : ''; pwSave(); pwRender(); return; }
-      var k = el.getAttribute('data-pw-in'); if (k !== 'w' && k !== 'r') return;
+      var k = el.getAttribute('data-pw-in');
+      if (k === 'min') { pwRefreshConds(); return; }
+      if (k !== 'w' && k !== 'r') return;
       // 아래쪽 빈 세트에 같은 값을 채워 줌 (운동하기와 같음)
       var x = pwFind(el.getAttribute('data-ex')), i = Number(el.getAttribute('data-i')); if (!x || !x.sets[i]) return;
       for (var j = i + 1; j < x.sets.length; j++) {
@@ -2509,7 +2542,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
         x.sets[j][k] = x.sets[i][k];
         var inp = $('[data-pw-in="' + k + '"][data-ex="' + x.id + '"][data-i="' + j + '"]'); if (inp) inp.value = x.sets[i][k];
       }
-      pwRefreshSums(x); pwSave();
+      pwRefreshSums(x); pwRefreshConds(); pwSave();
     });
   }
   function initEditTabs() {
@@ -2528,6 +2561,9 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     });
     window.addEventListener('hashchange', function () { if (location.hash !== '#edit') edFrom = null; });
     initPw();
+    // 확대·축소 막기: 아이폰 Safari는 viewport의 user-scalable=no를 무시하므로 핀치 제스처도 막음 (두 번 탭 확대는 CSS touch-action으로 막음)
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (t) { document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false }); });
+    document.addEventListener('touchmove', function (e) { if (e.touches.length > 1 || (e.scale && e.scale !== 1)) e.preventDefault(); }, { passive: false });
     $('#fix-date').addEventListener('change', function () { if (isValidISO(this.value)) { fixDate = this.value > todayISO() ? todayISO() : this.value; renderFix(); } });
   }
   function onSubmit(ev) {
@@ -4805,11 +4841,17 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
   function exFirstAt(x) { var t = Infinity; x.sets.forEach(function (st) { if (st.done && st.at < t) t = st.at; }); return t; }
   function autoCond(x, s) {
     if (x.type !== 'strength') return null;
-    var t = exFirstAt(x), used = Object.create(null), parts = Object.create(null);
-    s.ex.forEach(function (y) {
-      if (y === x) return;
-      if (y.type === 'strength') { if (!y.sets.some(function (st) { return st.done && st.at < t; })) return; }
-      else if (!(y.muscles && (y.accMs > 0 || y.runAt))) return;
+    var t = exFirstAt(x);
+    return condFrom(x, s.ex.filter(function (y) {
+      if (y === x) return false;
+      if (y.type === 'strength') return y.sets.some(function (st) { return st.done && st.at < t; });
+      return !!(y.muscles && (y.accMs > 0 || y.runAt));
+    }));
+  }
+  // prior: 이 운동보다 먼저 한 운동들 → 그 운동들이 쓴 근육이 이 운동의 주동근이면 선피로
+  function condFrom(x, prior) {
+    var used = Object.create(null), parts = Object.create(null);
+    prior.forEach(function (y) {
       if (y.muscles) {
         y.muscles.p.forEach(function (k) { if (!used[k] || used[k].role !== '주동') used[k] = { by: y.name, role: '주동' }; });
         y.muscles.s.forEach(function (k) { if (!used[k]) used[k] = { by: y.name, role: '보조' }; });
@@ -4828,9 +4870,9 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     var a = autoCond(x, s); if (!a) return null;
     return { cond: x.condSet || a.cond, auto: a.cond, hits: a.hits, manual: !!x.condSet && x.condSet !== a.cond };
   }
-  function condWhy(c) {
+  function condWhy(c, past) {
     if (c.manual) return '직접 지정';
-    if (c.cond !== 'pre') return '오늘 이 근육을 쓴 운동이 아직 없음';
+    if (c.cond !== 'pre') return past ? '앞에 이 근육을 쓴 운동이 없음' : '오늘 이 근육을 쓴 운동이 아직 없음';
     var by = Object.create(null);
     c.hits.forEach(function (h) { (by[h.by] = by[h.by] || []).push(h.m + (h.role === '같은 부위' ? '' : '(' + h.role + ')')); });
     return Object.keys(by).map(function (n) { return n + '에서 ' + by[n].join('·'); }).join(', ') + ' 사용';
@@ -5305,10 +5347,11 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     return out;
   }
   function pickRowHtml(c) {
-    var s = WO.session, tag = '';
+    var s = woTarget === 'past' ? PW : WO.session, tag = '';
     var mus = c.type === 'strength' || c.type === 'other' ? musclesFor(c.name, c.lib) : null;
-    if (c.type === 'strength' && s && woTarget !== 'past') {
-      var a = autoCond({ type: 'strength', muscles: mus, bodyPart: c.part, sets: [] }, s);
+    if (c.type === 'strength' && s) {
+      var a = woTarget === 'past' ? condFrom({ type: 'strength', muscles: mus, bodyPart: c.part }, PW.ex.filter(pwDone))
+        : autoCond({ type: 'strength', muscles: mus, bodyPart: c.part, sets: [] }, s);
       tag = '<span class="cond-b ' + a.cond + '" style="cursor:default">' + (a.cond === 'pre' ? '선피로' : '첫 운동') + '</span>';
     }
     var noG = c.type === 'stretching', g = noG ? null : exOf(c.name), cg = !g && !noG && (AI.ready('howto') || howtoMap()[howtoKey(c.name)]) ? customGid(c.name, c.type) : '', gid = g ? g.id : cg, open = gid && woGuide[gid];
