@@ -649,6 +649,32 @@ input[type="date"].input::-webkit-datetime-edit{padding:0}
 .set-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
 .set-chips span{font-size:12.5px;padding:3px 8px;border-radius:8px;background:var(--surface-2);font-variant-numeric:tabular-nums}
 .set-chips b{color:var(--green);margin-right:5px}
+.tab-n{margin-left:6px;font-size:12.5px;font-weight:700;opacity:.75;font-variant-numeric:tabular-nums}
+.tab-n:empty{display:none}
+.hist-filters{display:flex;gap:6px;align-items:center;margin:0 -2px 6px;padding:2px;overflow-x:auto;scrollbar-width:none}
+.hist-filters::-webkit-scrollbar{display:none}
+.hist-filters .chip{padding:6px 12px;font-size:13px;flex:none}
+.hist-sep{width:1px;height:20px;background:var(--line);margin:0 2px;flex:none}
+.hist-list{list-style:none;margin:0;padding:0}
+.hist-row{width:100%;display:flex;align-items:center;gap:12px;padding:12px 6px;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:0}
+.hist-list li:last-child .hist-row{border-bottom:0}
+.hist-row:hover{background:var(--surface-2)}
+.hist-row .meta{flex:1;min-width:0}
+.hist-row .name{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hist-row .detail{font-size:13px;color:var(--muted)}
+.hist-row .best{display:flex;flex-wrap:wrap;column-gap:10px;font-size:12.5px;color:var(--faint);margin-top:2px;font-variant-numeric:tabular-nums}
+.hist-row .best span{white-space:nowrap}
+.hist-row .best b{color:var(--text);font-weight:700}
+.spark{width:64px;height:26px;flex:none;color:var(--green)}
+.hist-sub{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.hist-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0}
+@media (min-width:560px){.hist-stats{grid-template-columns:repeat(4,1fr)}}
+.hist-stats div{background:var(--surface-2);border-radius:12px;padding:10px 12px;min-width:0}
+.hist-stats small{display:block;font-size:12px;color:var(--muted)}
+.hist-stats b{font-size:15.5px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.hist-sec{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px;font-weight:800;margin:16px 0 6px}
+.hist-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.hist-acts .btn{flex:1 1 140px}
 .lib-acts{display:flex;gap:6px;padding:12px 16px 16px}
 .lib-acts .btn.primary{flex:1}
 .ex-photo{width:52px;height:52px;border-radius:12px;overflow:hidden;border:1px solid var(--line);padding:0;flex:none;cursor:zoom-in;background:var(--surface-2)}
@@ -990,6 +1016,21 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
 
     <!-- 화면 2-2: 내 운동 (운동 저장·수정) -->
     <section class="view" id="view-exercises">
+      <div class="set-tabs" role="tablist" aria-label="내 운동 보기">
+        <button type="button" role="tab" id="ex-tab-lib" data-ex-tab="lib" aria-controls="ex-panel-lib" aria-selected="true">내가 추가한 운동<span class="tab-n" id="ex-n-lib"></span></button>
+        <button type="button" role="tab" id="ex-tab-hist" data-ex-tab="hist" aria-controls="ex-panel-hist" aria-selected="false" tabindex="-1">운동 기록<span class="tab-n" id="ex-n-hist"></span></button>
+      </div>
+      <div id="ex-panel-hist" role="tabpanel" aria-labelledby="ex-tab-hist" data-ex-panel="hist" hidden>
+        <div class="card">
+          <div class="card-h" style="flex-wrap:wrap">
+            <h2>운동 기록</h2>
+            <div class="toolbar"><input class="input" type="search" id="hist-q" placeholder="운동명 검색" maxlength="40" aria-label="운동 기록 검색" style="height:34px;width:160px"></div>
+          </div>
+          <div class="hist-filters" id="hist-filters"></div>
+          <ul class="hist-list" id="hist-list"></ul>
+        </div>
+      </div>
+      <div id="ex-panel-lib" role="tabpanel" aria-labelledby="ex-tab-lib" data-ex-panel="lib">
       <div class="card" id="lib-editor" hidden>
         <div class="card-h" style="flex-wrap:wrap"><h2 id="lib-ed-title" style="white-space:nowrap">새 운동</h2><span class="hint">세트별 중량·횟수를 저장해 두면 운동할 때 불러옵니다</span></div>
         <form id="lib-form" novalidate autocomplete="off">
@@ -1060,13 +1101,14 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       </div>
       <div class="card" id="lib-list-card">
         <div class="card-h" style="flex-wrap:wrap">
-          <h2>내 운동 <span class="faint" id="lib-count" style="font-weight:600"></span></h2>
+          <h2>내가 추가한 운동 <span class="faint" id="lib-count" style="font-weight:600"></span></h2>
           <div class="toolbar">
             <input class="input" type="search" id="lib-q" placeholder="운동명 검색" maxlength="40" aria-label="내 운동 검색" style="height:34px;width:160px">
             <button class="btn sm primary" type="button" id="lib-new"><span data-icon="plus"></span>새 운동</button>
           </div>
         </div>
         <div class="lib-grid" id="lib-list"></div>
+      </div>
       </div>
     </section>
 
@@ -1176,6 +1218,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
   </div>
 </div>
 <div class="done-bg" id="done-bg" hidden><div class="done" id="done-card" role="dialog" aria-modal="true" aria-labelledby="done-title" tabindex="-1"></div></div>
+<div class="sheet-bg" id="hist-sheet" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="hist-sheet-t"><div class="sheet-h"><h2 id="hist-sheet-t">운동 기록</h2><button class="btn sm ghost" type="button" data-hist-close>닫기</button></div><div id="hist-sheet-body"></div></div></div>
 <div class="sheet-bg" id="add-sheet" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="add-sheet-t"><div class="sheet-h"><h2 id="add-sheet-t">운동 추가</h2><button class="btn sm ghost" type="button" data-sheet="close">닫기</button></div><div id="add-sheet-body"></div></div></div>
 <div class="modal-bg" id="modal-bg">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
@@ -3740,6 +3783,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     var q = $('#lib-q').value.trim().toLowerCase();
     var list = libSorted().filter(function (it) { return !q || it.name.toLowerCase().indexOf(q) >= 0; });
     $('#lib-count').textContent = Lib.items.length ? Lib.items.length + '개' : '';
+    $('#ex-n-lib').textContent = Lib.items.length || '';
     var box = $('#lib-list');
     if (!Lib.items.length) {
       box.innerHTML = '<div class="empty" style="grid-column:1/-1;padding:28px 12px"><div class="big">' + ICONS.strength + '</div><h3>자주 하는 운동을 저장해 두세요</h3>' +
@@ -3769,6 +3813,214 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     if (!WO.session) startSession();
     if (addExercise(it.name, null, null, it.id)) { toast('"' + it.name + '"을(를) 운동하기에 추가했습니다.'); location.hash = '#workout'; }
   }
+
+  /* ---------- 내 운동 탭: 내가 추가한 운동 / 운동 기록(운동별로 모아 보기) ---------- */
+  var exTabCur = (function () { try { return sessionStorage.getItem('fitlog.extab') === 'hist' ? 'hist' : 'lib'; } catch (e) { return 'lib'; } })();
+  var histSort = 'recent', histType = 'all', histCur = null;   // histCur: { name, metric } 상세 창
+  function exTab(t) {
+    exTabCur = t === 'hist' ? 'hist' : 'lib';
+    $all('[data-ex-tab]').forEach(function (b) { var on = b.getAttribute('data-ex-tab') === exTabCur; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
+    $all('[data-ex-panel]').forEach(function (p) { p.hidden = p.getAttribute('data-ex-panel') !== exTabCur; });
+    try { sessionStorage.setItem('fitlog.extab', exTabCur); } catch (e) { /* 무시 */ }
+    if (exTabCur === 'hist') renderHist(); else renderLib();
+  }
+  function renderExView() {
+    $('#ex-n-lib').textContent = Lib.items.length || '';
+    $('#ex-n-hist').textContent = histGroups().length || '';
+    exTab(exTabCur);
+  }
+  // 기록을 운동 이름별로 묶음. 날짜별(byDay, 오래된 순)로 다시 묶어 추세를 계산
+  function histGroups() {
+    var map = Object.create(null), out = [];
+    Store.records.forEach(function (r) {
+      var g = map[r.name];
+      if (!g) { g = map[r.name] = { name: r.name, recs: [] }; out.push(g); }
+      g.recs.push(r);
+    });
+    out.forEach(function (g) {
+      g.recs = sortRecords(g.recs);
+      g.type = g.recs[0].type; g.last = g.recs[0].date;
+      g.part = (g.recs.filter(function (r) { return r.bodyPart; })[0] || {}).bodyPart || '';
+      var days = Object.create(null), list = [];
+      g.recs.forEach(function (r) {
+        if (r.type !== g.type) return;
+        var d = days[r.date]; if (!d) { d = days[r.date] = { date: r.date, recs: [] }; list.push(d); }
+        d.recs.push(r);
+      });
+      g.byDay = list.reverse().map(histDayStat);
+      g.days = Object.keys(days).length;
+      g.weighted = g.byDay.some(function (d) { return d.topW > 0; });
+      g.hasKm = g.byDay.some(function (d) { return d.km > 0; });
+    });
+    return out;
+  }
+  function histDayStat(d) {
+    var s = { date: d.date, recs: d.recs, topW: 0, topR: 0, maxR: 0, vol: 0, reps: 0, km: 0, min: 0, minKm: 0 };
+    d.recs.forEach(function (r) {
+      setsOf(r).forEach(function (x) {
+        if (x.w && (x.w > s.topW || (x.w === s.topW && x.r > s.topR))) { s.topW = x.w; s.topR = x.r; }
+        if (!x.w) { s.reps += x.r; if (x.r > s.maxR) s.maxR = x.r; }
+      });
+      s.vol += volumeOf(r);
+      if (r.distance) { s.km += r.distance; if (r.duration) s.minKm += r.duration; }
+      if (r.duration) s.min += r.duration;
+    });
+    return s;
+  }
+  function histBestDay(g) {
+    var b = null;
+    g.byDay.forEach(function (d) {
+      if (g.type === 'strength') {
+        if (g.weighted) { if (d.topW && (!b || d.topW > b.topW || (d.topW === b.topW && d.topR > b.topR))) b = d; }
+        else if (!b || d.maxR > b.maxR) b = d;
+      } else if (g.hasKm) { if (d.km && (!b || d.km > b.km)) b = d; }
+      else if (d.min && (!b || d.min > b.min)) b = d;
+    });
+    return b;
+  }
+  function histDayText(g, d) {
+    if (!d) return '-';
+    if (g.type === 'strength') return g.weighted ? (d.topW ? fmt(d.topW) + 'kg × ' + d.topR : '맨몸') : (d.maxR ? d.maxR + '회' : '-');
+    if (g.hasKm) return d.km ? fmt(d.km, 2) + 'km' + (d.min ? ' ' + fmt(d.min) + '분' : '') : (d.min ? fmt(d.min) + '분' : '-');
+    return d.min ? fmt(d.min) + '분' : '-';
+  }
+  // 그래프 지표: 근력(중량 있음) 최고 중량·볼륨, 맨몸 총 반복, 유산소 거리·시간, 그 밖은 시간
+  function histMetrics(g) {
+    if (g.type === 'strength') return g.weighted ? [{ k: 'w', label: '최고 중량', unit: 'kg' }, { k: 'vol', label: '볼륨', unit: 'kg' }] : [{ k: 'reps', label: '총 반복', unit: '회' }];
+    return (g.hasKm ? [{ k: 'km', label: '거리', unit: 'km' }] : []).concat([{ k: 'min', label: '시간', unit: '분' }]);
+  }
+  function histVal(d, k) { return k === 'w' ? d.topW : d[k] || 0; }
+  function histSpark(g) {
+    var m = histMetrics(g)[0], pts = g.byDay.slice(-8).map(function (d) { return histVal(d, m.k); });
+    if (pts.filter(function (v) { return v > 0; }).length < 2) return '<span class="spark" aria-hidden="true"></span>';
+    var max = Math.max.apply(null, pts), min = Math.min.apply(null, pts), W = 64, H = 26, P = 3, n = pts.length;
+    var xy = pts.map(function (v, i) { return [(P + (W - P * 2) * i / (n - 1)).toFixed(1), (H - P - (max === min ? 0.5 : (v - min) / (max - min)) * (H - P * 2)).toFixed(1)]; });
+    return '<svg class="spark" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true"><polyline points="' + xy.map(function (p) { return p.join(','); }).join(' ') + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>' +
+      '<circle cx="' + xy[n - 1][0] + '" cy="' + xy[n - 1][1] + '" r="2.6" fill="currentColor"/></svg>';
+  }
+  function renderHist() {
+    var all = histGroups(), q = $('#hist-q').value.trim().toLowerCase(), box = $('#hist-list');
+    $('#ex-n-hist').textContent = all.length || '';
+    var types = TYPE_KEYS.filter(function (t) { return all.some(function (g) { return g.type === t; }); });
+    if (histType !== 'all' && types.indexOf(histType) < 0) histType = 'all';
+    $('#hist-filters').innerHTML = all.length ? [['recent', '최근 순'], ['count', '많이 한 순'], ['name', '이름 순']].map(function (s) {
+      return '<button class="chip' + (histSort === s[0] ? ' on' : '') + '" type="button" data-hist-sort="' + s[0] + '" aria-pressed="' + (histSort === s[0]) + '">' + s[1] + '</button>';
+    }).join('') + (types.length > 1 ? '<span class="hist-sep" aria-hidden="true"></span>' + ['all'].concat(types).map(function (t) {
+      return '<button class="chip' + (histType === t ? ' on' : '') + '" type="button" data-hist-type="' + t + '" aria-pressed="' + (histType === t) + '">' + (t === 'all' ? '전체' : esc(TYPES[t].short)) + '</button>';
+    }).join('') : '') : '';
+    if (!all.length) {
+      box.innerHTML = '<li class="empty" style="padding:28px 12px"><div class="big">' + ICONS.strength + '</div><h3>아직 운동 기록이 없습니다</h3><p>운동하기에서 운동을 마치거나 지난 운동을 직접 기록하면, 여기에서 운동별로 모아 볼 수 있습니다.</p>' +
+        '<div class="row"><a class="btn primary" href="#workout">' + ICONS.play + '운동하러 가기</a></div></li>';
+      return;
+    }
+    var list = all.filter(function (g) { return (histType === 'all' || g.type === histType) && (!q || g.name.toLowerCase().indexOf(q) >= 0); });
+    list.sort(histSort === 'count' ? function (a, b) { return b.days - a.days || (a.last < b.last ? 1 : -1); }
+      : histSort === 'name' ? function (a, b) { return a.name.localeCompare(b.name, 'ko'); }
+      : function (a, b) { return a.last < b.last ? 1 : a.last > b.last ? -1 : b.days - a.days; });
+    if (!list.length) { box.innerHTML = '<li class="chart-empty">조건에 맞는 운동이 없습니다.</li>'; return; }
+    var today = todayISO();
+    box.innerHTML = list.map(function (g) {
+      var lastTxt = g.last === today ? '오늘' : g.last === addDays(today, -1) ? '어제' : md(g.last);
+      var best = histBestDay(g), recent = g.byDay[g.byDay.length - 1];
+      var bestTxt = (g.type === 'strength' || g.hasKm ? '<span>최고 <b>' + esc(histDayText(g, best)) + '</b></span>' : '') + '<span>최근 <b>' + esc(histDayText(g, recent)) + '</b></span>';
+      return '<li><button class="hist-row" type="button" data-hist="' + esc(g.name) + '"><span class="ico t-' + g.type + '">' + ICONS[g.type] + '</span><div class="meta">' +
+        '<div class="name">' + esc(g.name) + '</div><div class="detail">' + esc(TYPES[g.type].short) + (g.part ? ' · ' + esc(g.part) : '') + ' · ' + g.days + '일 · 마지막 ' + esc(lastTxt) + '</div>' +
+        '<div class="best">' + bestTxt + '</div></div>' + histSpark(g) + '</button></li>';
+    }).join('');
+  }
+  // 상세 창 (화면 아래에서 올라오는 시트)
+  function openHist(name) {
+    histCur = { name: name, metric: null, from: document.activeElement };
+    $('#hist-sheet').hidden = false; setBackgroundInert(true);
+    renderHistSheet();
+    var c = $('#hist-sheet [data-hist-close]'); if (c) c.focus({ preventScroll: true });
+  }
+  function closeHist() {
+    if (!histCur) return;
+    var from = histCur.from; histCur = null;
+    $('#hist-sheet').hidden = true; setBackgroundInert(false);
+    if (from && document.contains(from)) from.focus({ preventScroll: true });
+  }
+  function renderHistSheet() {
+    if (!histCur) return;
+    var g = histGroups().filter(function (x) { return x.name === histCur.name; })[0];
+    if (!g) { closeHist(); return; }
+    var ms = histMetrics(g); if (!ms.some(function (m) { return m.k === histCur.metric; })) histCur.metric = ms[0].k;
+    var m = ms.filter(function (x) { return x.k === histCur.metric; })[0];
+    $('#hist-sheet-t').textContent = g.name;
+    var best = histBestDay(g), tot;
+    if (g.type === 'strength') tot = g.weighted ? ['누적 볼륨', fmt(g.byDay.reduce(function (a, d) { return a + d.vol; }, 0), 0) + 'kg'] : ['누적 반복', fmt(g.byDay.reduce(function (a, d) { return a + d.reps; }, 0), 0) + '회'];
+    else if (g.hasKm) tot = ['누적 거리', fmt(g.byDay.reduce(function (a, d) { return a + d.km; }, 0), 2) + 'km'];
+    else tot = ['누적 시간', fmt(g.byDay.reduce(function (a, d) { return a + d.min; }, 0)) + '분'];
+    var bestLbl = g.type === 'strength' ? (g.weighted ? '최고 중량' : '한 세트 최고') : g.hasKm ? '최장 거리' : '최장 시간';
+    if (best && g.type === 'cardio' && best.km && best.minKm) bestLbl += ' (' + pace(best.minKm, best.km) + ')';
+    var mus = g.type === 'strength' ? musclesFor(g.name, Lib.byName(g.name) || g.recs[0]) : null;
+    var inSession = WO.session && WO.session.ex.some(function (x) { return x.name === g.name; });
+    var html = '<div class="hist-sub"><span class="tag t-' + g.type + '">' + ICONS[g.type] + esc(TYPES[g.type].short) + '</span>' + (g.part ? esc(g.part) : '') + (mus ? ' · ' + esc(muscleText(mus)) : '') + '</div>' +
+      '<div class="hist-stats"><div><small>운동한 날</small><b>' + g.days + '일</b></div><div><small>마지막</small><b>' + esc(md(g.last)) + '</b></div>' +
+      '<div><small>' + esc(bestLbl) + '</small><b>' + esc(histDayText(g, best)) + '</b></div><div><small>' + tot[0] + '</small><b>' + esc(tot[1]) + '</b></div></div>' +
+      '<div class="hist-acts"><button class="btn primary" type="button" data-hist-go' + (inSession ? ' disabled' : '') + '>' + (inSession ? '운동에 추가됨' : ICONS.play + (WO.session ? '운동에 추가' : '이 운동으로 시작')) + '</button>' +
+      (Lib.byName(g.name) ? '' : '<button class="btn" type="button" data-hist-save>' + ICONS.plus + '내 운동에 저장</button>') + '</div>' +
+      '<div class="hist-sec"><span>날짜별 변화</span>' + (ms.length > 1 ? '<span class="chips">' + ms.map(function (x) {
+        return '<button class="chip' + (x.k === m.k ? ' on' : '') + '" type="button" data-hist-metric="' + x.k + '" aria-pressed="' + (x.k === m.k) + '" style="padding:5px 11px;font-size:12.5px">' + x.label + '</button>';
+      }).join('') + '</span>' : '') + '</div><div id="hist-chart"></div>' +
+      '<div class="hist-sec"><span>날짜별 기록</span><span class="faint" style="font-weight:600;font-size:12.5px">' + g.recs.length + '건</span></div><ul class="recent">' + g.recs.slice(0, 60).map(function (r) {
+        return '<li><div class="meta"><div class="name" style="font-size:14px">' + esc(fullDate(r.date)) + '</div><div class="detail">' + esc(describeRecord(r) || TYPES[r.type].label) + (r.type !== g.type ? ' · ' + esc(TYPES[r.type].short) : '') + '</div>' +
+          (r.memo ? '<div class="detail faint">' + esc(r.memo) + '</div>' : '') + '</div><div class="acts"><button class="btn sm icon" type="button" data-hist-edit="' + esc(r.id) + '" aria-label="' + esc(fullDate(r.date)) + ' 기록 수정">' + ICONS.edit + '</button></div></li>';
+      }).join('') + '</ul>' + (g.recs.length > 60 ? '<p class="faint" style="font-size:12.5px;margin:8px 0 0">최근 60건만 보여 줍니다. 그 전 기록은 대시보드 달력에서 볼 수 있습니다.</p>' : '');
+    $('#hist-sheet-body').innerHTML = html;
+    var el = $('#hist-chart'), days = g.byDay.slice(-20);
+    if (days.length < 2) { el.innerHTML = '<div class="chart-empty" style="min-height:70px">두 번 이상 기록하면 변화가 그래프로 나옵니다.</div>'; return; }
+    lineChart(el, days.map(function (d) { var v = round(histVal(d, m.k), 2); return { value: v, label: md(d.date), title: md(d.date) + ' ' + fmt(v, m.unit === 'km' ? 2 : 1) + m.unit }; }),
+      { aria: g.name + ' ' + m.label + ' 변화 (최근 ' + days.length + '일)', colName: m.label + '(' + m.unit + ')', height: 190 });
+  }
+  function histGo() {
+    var g = histCur && histGroups().filter(function (x) { return x.name === histCur.name; })[0]; if (!g) return;
+    closeHist();
+    if (!WO.session) startSession();
+    if (addExercise(g.name, g.type, g.part)) { toast('"' + g.name + '"을(를) 운동하기에 추가했습니다.'); location.hash = '#workout'; }
+  }
+  // 마지막 기록을 그대로 채운 "새 운동" 편집기를 엶 (저장은 사용자가 누름)
+  function histSave() {
+    var g = histCur && histGroups().filter(function (x) { return x.name === histCur.name; })[0]; if (!g) return;
+    var last = g.byDay[g.byDay.length - 1].recs.slice().sort(function (a, b) { return a.createdAt - b.createdAt; });
+    closeHist(); exTab('lib'); libOpen(null);
+    $('#lib-name').value = g.name; $('#lib-type').value = g.type; $('#lib-part').value = g.part;
+    if (g.type === 'strength') { var sets = []; last.forEach(function (r) { sets = sets.concat(setsOf(r)); }); libSets.set(sets.slice(0, LIMITS.sets)); }
+    var r0 = last[last.length - 1];
+    if (r0.duration) $('#lib-duration').value = r0.duration;
+    if (r0.distance) $('#lib-distance').value = r0.distance;
+    libEd.muscles = cleanMuscles(r0.muscles) || tableMuscles(g.name);
+    libApplyType(); libRenderMus();
+    toast('마지막 기록으로 채웠습니다. 확인하고 "저장"을 누르세요.');
+  }
+  function initHist() {
+    $('#view-exercises').addEventListener('click', function (e) {
+      var b;
+      if ((b = e.target.closest('[data-ex-tab]'))) { exTab(b.getAttribute('data-ex-tab')); return; }
+      if ((b = e.target.closest('[data-hist-sort]'))) { histSort = b.getAttribute('data-hist-sort'); renderHist(); return; }
+      if ((b = e.target.closest('[data-hist-type]'))) { histType = b.getAttribute('data-hist-type'); renderHist(); return; }
+      if ((b = e.target.closest('[data-hist]'))) { openHist(b.getAttribute('data-hist')); return; }
+    });
+    $('#view-exercises').addEventListener('keydown', function (e) {
+      var b = e.target.closest && e.target.closest('[data-ex-tab]'); if (!b || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return;
+      var n = b.getAttribute('data-ex-tab') === 'lib' ? 'hist' : 'lib';
+      exTab(n); $('[data-ex-tab="' + n + '"]').focus(); e.preventDefault();
+    });
+    $('#hist-q').addEventListener('input', debounce(renderHist, 120));
+    var sh = $('#hist-sheet');
+    sh.addEventListener('click', function (e) {
+      var b;
+      if (e.target === sh || e.target.closest('[data-hist-close]')) { closeHist(); return; }
+      if ((b = e.target.closest('[data-hist-metric]'))) { histCur.metric = b.getAttribute('data-hist-metric'); renderHistSheet(); return; }
+      if ((b = e.target.closest('[data-hist-go]'))) { if (!b.disabled) histGo(); return; }
+      if (e.target.closest('[data-hist-save]')) { histSave(); return; }
+      if ((b = e.target.closest('[data-hist-edit]'))) { var id = b.getAttribute('data-hist-edit'); closeHist(); startEdit(id); return; }
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && histCur && !$('#modal-bg').classList.contains('on')) closeHist(); });
+    window.addEventListener('hashchange', closeHist);
+  }
+
   function initLib() {
     $('#lib-type').innerHTML = TYPE_KEYS.map(function (k) { return '<option value="' + k + '">' + esc(TYPES[k].label) + '</option>'; }).join('');
     $('#lib-part').innerHTML = '<option value="">선택 안 함</option>' + BODY_PARTS.map(function (p) { return '<option>' + esc(p) + '</option>'; }).join('');
@@ -5387,7 +5639,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     workout: { title: '운동하기', sub: '세트를 체크하면 휴식 타이머가 자동으로 시작됩니다', render: renderWorkout },
     dashboard: { title: '대시보드', sub: '이번 주 운동 현황을 한눈에 확인하세요', render: renderDashboard },
     log: { title: '기록하기', sub: '체중·체지방률 등 몸 상태를 기록하세요', render: renderBody },
-    exercises: { title: '내 운동', sub: '자주 하는 운동의 세트별 중량·횟수와 기구 사진을 저장·수정합니다', render: renderLib },
+    exercises: { title: '내 운동', sub: '내가 추가한 운동을 관리하고, 지금까지 한 운동을 운동별로 봅니다', render: renderExView },
     edit: { title: '운동 기록 입력', sub: '지난 운동을 직접 기록하거나 저장된 기록을 고칩니다', render: function () { $('#view-title').textContent = editingId ? '운동 기록 수정' : '운동 기록 직접 입력'; if (!editingId) form.date.max = todayISO(); } },
     analysis: { title: '분석 및 피드백', sub: '기록 데이터를 기준으로 계산한 규칙 기반 분석', render: function () { $('#a-from').max = todayISO(); $('#a-to').max = todayISO(); renderAnalysis(); } }
   };
@@ -5429,6 +5681,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     Lib.load();
     Body.load();
     initLib();
+    initHist();
     initBody();
     initAi();
     initSettings();
