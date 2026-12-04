@@ -952,6 +952,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
             <button class="btn sm" type="button" id="btn-restore"><span data-icon="upload"></span>JSON 복원</button>
             <input type="file" id="file-restore" accept=".json,application/json" hidden>
             <button class="btn sm" type="button" data-action="sample-del" hidden>예전 가상 데이터 삭제</button>
+            <button class="btn sm danger" type="button" id="btn-reset-custom">직접 만든 운동 초기화</button>
             <button class="btn sm danger" type="button" id="btn-reset-data">기록 데이터 초기화</button>
             <button class="btn sm danger" type="button" id="btn-reset">전체 초기화(설정·AI 포함)</button>
           </div>
@@ -2418,6 +2419,36 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       if (!yes) return;
       clearRecordData();
       save('기록 데이터를 초기화했습니다. 설정과 AI 설정은 그대로입니다.');
+      renderCurrent();
+    });
+  }
+  // 기본 운동(117개, 별칭 포함)이 아닌 운동만: 내 운동 항목, 그 운동의 기록, AI로 받은 운동 방법
+  function resetCustom() {
+    var isCustom = function (name) { return !exOf(name); };
+    var libs = Lib.items.filter(function (it) { return isCustom(it.name); });
+    var recs = Store.records.filter(function (r) { return isCustom(r.name); });
+    var names = []; libs.concat(recs).forEach(function (x) { if (names.indexOf(x.name) < 0) names.push(x.name); });
+    var nHow = Object.keys(howtoMap()).length;
+    if (!names.length && !nHow) { toast('직접 만든 운동이 없습니다. 모두 기본 운동입니다.'); return; }
+    var inSession = WO.session ? WO.session.ex.filter(function (x) { return isCustom(x.name); }).length : 0;
+    modal('직접 만든 운동을 초기화할까요?', '기본 운동 목록에 없는 운동 ' + names.length + '가지를 지웁니다' + (names.length ? ': ' + names.slice(0, 8).join(', ') + (names.length > 8 ? ' 외 ' + (names.length - 8) + '가지' : '') : '') + '.\n' +
+      '· 내 운동 ' + libs.length + '개(사진 포함)\n· 그 운동의 기록 ' + recs.length + '건\n· AI로 받은 운동 방법' + (nHow ? ' ' + nHow + '개' : '') + '\n' +
+      '기본 운동(벤치프레스 등)의 내 운동과 기록, 몸 기록, 설정은 그대로 둡니다.' + (inSession ? ' 진행 중인 운동하기 화면의 카드는 그대로 남습니다.' : '') + '\n' +
+      (loginEnabled() && Auth.loggedIn() ? '로그인한 계정(서버)에서도 함께 삭제됩니다.\n' : '') + '되돌릴 수 없으니 필요하면 먼저 JSON 백업을 받아 두세요.', [
+      { label: '취소', value: false }, { label: '직접 만든 운동 삭제', value: true, kind: 'danger' }
+    ]).then(function (yes) {
+      if (!yes) return;
+      if (libs.length) {
+        var lp = Lib.items.slice();
+        Lib.items = Lib.items.filter(function (it) { return !isCustom(it.name); });
+        if (!libCommit(lp)) return;
+        if (libEd && libEd.id && !Lib.byId(libEd.id)) libClose();
+      }
+      Store.records = Store.records.filter(function (r) { return !isCustom(r.name); });
+      if (editingId && !Store.records.some(function (r) { return r.id === editingId; })) resetForm();
+      Howto.map = {}; try { window.localStorage.removeItem(KEY_HOWTO); } catch (err) { /* 무시 */ }
+      aiSumCache = Object.create(null);
+      save('직접 만든 운동 ' + names.length + '가지와 기록 ' + recs.length + '건을 삭제했습니다.');
       renderCurrent();
     });
   }
@@ -5762,6 +5793,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     $('#file-restore').addEventListener('change', function () { importJSON(this.files[0]); this.value = ''; });
     $('#btn-reset').addEventListener('click', resetAll);
     $('#btn-reset-data').addEventListener('click', resetData);
+    $('#btn-reset-custom').addEventListener('click', resetCustom);
     $all('input[name="period"]').forEach(function (r) {
       r.addEventListener('change', function () {
         $('#custom-range').classList.toggle('on', this.value === 'custom');
