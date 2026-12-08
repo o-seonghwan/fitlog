@@ -1311,7 +1311,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     ['마운틴 클라이머', '', '복근', '대퇴사두근,전면삼각근', '코어'],
     ['쓰러스터', '', '대퇴사두근,전면삼각근', '둔근,삼두근', '전신'], ['파머스 워크', '파머스캐리', '전완근,승모근', '복근,종아리', '전신', 'other']
   ];
-  var EXTRA_NAMES = { 유산소: ['러닝', '걷기', '경사 걷기', '사이클', '에어 바이크', '로잉 머신', '스텝밀', '일립티컬', '줄넘기', '배틀 로프'],
+  var EXTRA_NAMES = { 유산소: ['러닝', '걷기', '경사 걷기', '사이클', '에어 바이크', '로잉 머신', '스텝밀'],
     스트레칭: ['전신 스트레칭', '동적 스트레칭', '폼롤러', '햄스트링 스트레칭', '가슴 스트레칭', '어깨 스트레칭', '고관절 스트레칭', '종아리 스트레칭'] };
   // 기본 운동 id — 운동 방법(ex/guide.json)과 동작 그림(ex/<id>.gif) 파일 이름에 씀. 서버(fitlog-proxy)의 EX_LIST와 같아야 함
   var EX_ID = {
@@ -1339,7 +1339,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     '케이블 크런치': 'cable-crunch', '바이시클 크런치': 'bicycle-crunch', '앱 롤아웃': 'ab-rollout', '데드 버그': 'dead-bug', '버드 독': 'bird-dog',
     '마운틴 클라이머': 'mountain-climber', '쓰러스터': 'thruster', '파머스 워크': 'farmers-walk',
     '러닝': 'running', '걷기': 'walking', '경사 걷기': 'incline-walk', '사이클': 'cycling', '에어 바이크': 'air-bike', '로잉 머신': 'rowing-machine',
-    '스텝밀': 'stepmill', '일립티컬': 'elliptical', '줄넘기': 'jump-rope', '배틀 로프': 'battle-rope',
+    '스텝밀': 'stepmill',
     '전신 스트레칭': 'full-body-stretch', '동적 스트레칭': 'dynamic-stretch', '폼롤러': 'foam-rolling', '햄스트링 스트레칭': 'hamstring-stretch',
     '가슴 스트레칭': 'chest-stretch', '어깨 스트레칭': 'shoulder-stretch', '고관절 스트레칭': 'hip-flexor-stretch', '종아리 스트레칭': 'calf-stretch'
   };
@@ -4676,10 +4676,12 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       });
     }).then(function (cur) { Push.sub = cur || null; return Push.sub; });
   }
+  // 앱을 보고 있지 않을 때는 알림을 눌러 앱을 여는 시간까지 생각해 끝나기 3.5초 전에 보냄 (보고 있으면 끝날 때 앱이 직접 알림)
+  var PUSH_LEAD = 3500;
   function pushDesired() {
-    var s = WO.session, out = [], now = Date.now(), vis = document.visibilityState === 'visible';
+    var s = WO.session, out = [], now = Date.now(), vis = document.visibilityState === 'visible', lead = vis ? 0 : PUSH_LEAD;
     if (!s || woPaused(s) || WO.review) return out;
-    var add = function (tag, at, title, body) { if (at - now > (vis ? 3000 : 500)) out.push({ tag: tag, at: Math.round(at / 1000) * 1000, title: title, body: body }); };
+    var add = function (tag, at, title, body) { at -= lead; if (at - now > (vis ? 3000 : 500)) out.push({ tag: tag, at: Math.round(at / 1000) * 1000, title: title, body: body }); };
     if (s.rest && !s.rest.fired) add('rest', s.rest.endAt, 'FitLog · 휴식 끝', restNoteBody(s.rest));
     s.ex.forEach(function (x) { if (x.runAt && x.tmode === 'cd') add('cd-' + String(x.id).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40), x.runAt + x.target * 1000 - x.cdAcc, 'FitLog · 타이머 끝', cdNoteBody(x)); });
     return out.slice(0, 6);
@@ -4761,6 +4763,13 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       renderWorkout();
       var c = document.getElementById('exc-' + x.id); if (c) { c.classList.remove('done-flash'); void c.offsetWidth; c.classList.add('done-flash'); }
     }
+  }
+  function openFromNote(tag) {
+    tag = String(tag || '').replace(/^fitlog-/, '');
+    var s = WO.session;
+    if (s && tag.indexOf('cd-') === 0) { var x = s.ex.filter(function (y) { return String(y.id).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40) === tag.slice(3); })[0]; if (x) { s.cur = x.id; woSave(); } }
+    if (location.hash !== '#workout') location.hash = '#workout'; else if (!WO.review) renderWorkout();
+    window.scrollTo(0, 0);
   }
   function woTick() {
     var s = WO.session;
@@ -6111,6 +6120,10 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     sh.addEventListener('submit', onWoSubmit);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && woSheet && !$('#modal-bg').classList.contains('on')) closeAddSheet(); });
     document.addEventListener('visibilitychange', function () { woWake(); woTick(); });
+    // 휴식·타이머 알림을 누르고 돌아오면 운동하기 화면으로 (타이머 알림이면 그 운동을 지금 하는 운동으로)
+    if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.type === 'fitlog-open') openFromNote(e.data.tag); });
+    var noteTag = /(?:^|[?&])note=([A-Za-z0-9_-]{1,60})/.exec(location.search);
+    if (noteTag) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (err) { /* 무시 */ } openFromNote(noteTag[1]); }
     window.addEventListener('pagehide', function () { if (WO.session) woSave(); });
     $('#cal-card').addEventListener('click', function (e) {
       var b = e.target.closest('[data-cal]');

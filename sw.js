@@ -6,7 +6,7 @@
  * - 서버가 보낸 휴식·타이머 끝 푸시 알림을 화면에 띄우고, 알림을 누르면 앱을 엶
  * - 운동 방법(ex/guide.json)·동작 그림(ex/*.gif)은 새 파일이 바로 보이도록 네트워크 먼저
  */
-const CACHE = 'fitlog-shell-v4';
+const CACHE = 'fitlog-shell-v5';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png'];
 
 self.addEventListener('install', (e) => {
@@ -72,10 +72,17 @@ self.addEventListener('push', (e) => {
     data: { url: './' }
   }));
 });
+// 알림을 누르면 앱을 열고 운동하기 화면(타이머가 있는 화면)으로 이동
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
+  const tag = String(e.notification.tag || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60);
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
-    for (const c of list) { if (c.url.startsWith(self.registration.scope) && 'focus' in c) return c.focus(); }
-    return self.clients.openWindow('./#workout');
+    for (const c of list) {
+      if (c.url.startsWith(self.registration.scope) && 'focus' in c) {
+        c.postMessage({ type: 'fitlog-open', tag });
+        return c.focus();
+      }
+    }
+    return self.clients.openWindow('./?note=' + encodeURIComponent(tag) + '#workout');
   }));
 });
