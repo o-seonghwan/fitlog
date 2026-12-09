@@ -4681,7 +4681,9 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
   function pushDesired() {
     var s = WO.session, out = [], now = Date.now(), vis = document.visibilityState === 'visible', lead = vis ? 0 : PUSH_LEAD;
     if (!s || woPaused(s) || WO.review) return out;
-    var add = function (tag, at, title, body) { at -= lead; if (at - now > (vis ? 3000 : 500)) out.push({ tag: tag, at: Math.round(at / 1000) * 1000, title: title, body: body }); };
+    // 보고 있지 않을 때는 끝나는 시각 기준으로 남겨 둠: 앞당긴 시각이 가까워졌다고 예약을 지우면 서버 푸시가 취소되어
+    // 끝날 때 앱 알림이 한 번 더 오거나(취소가 늦으면) 앱이 멈춰 아무 알림도 안 올 수 있음
+    var add = function (tag, end, title, body) { if (end - now > (vis ? 3000 : 500)) out.push({ tag: tag, at: Math.round((end - lead) / 1000) * 1000, title: title, body: body }); };
     if (s.rest && !s.rest.fired) add('rest', s.rest.endAt, 'FitLog · 휴식 끝', restNoteBody(s.rest));
     s.ex.forEach(function (x) { if (x.runAt && x.tmode === 'cd') add('cd-' + String(x.id).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40), x.runAt + x.target * 1000 - x.cdAcc, 'FitLog · 타이머 끝', cdNoteBody(x)); });
     return out.slice(0, 6);
