@@ -595,6 +595,28 @@ input[type="date"].input::-webkit-datetime-edit{padding:0}
 .cal-body .detail{font-size:13px;color:var(--muted)}
 .cal-day-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
 .cal-legend svg{width:14px;height:14px;color:var(--warn)}
+.cal-sum{display:flex;align-items:center;justify-content:space-between;gap:6px 14px;flex-wrap:wrap;padding:10px 14px;border-radius:12px;background:var(--green-soft);border:1px solid var(--green-line);margin-bottom:10px;font-size:13px;color:var(--muted)}
+.cal-sum .k{display:flex;flex-direction:column;gap:2px}
+.cal-sum .v{font-size:22px;font-weight:800;color:var(--green-hi);line-height:1.1;font-variant-numeric:tabular-nums}
+.cal-sum .sub{display:flex;gap:12px;flex-wrap:wrap}
+.cal-sum .sub b{color:var(--text)}
+.cal-sum[hidden]{display:none}
+.name-check{margin-top:6px;font-size:12.5px;display:flex;flex-direction:column;gap:6px}
+.name-check:empty{display:none}
+.nc-msg{padding:7px 10px;border-radius:10px;background:var(--surface-2);color:var(--muted);line-height:1.45}
+.nc-msg.ok{background:var(--green-soft);color:var(--green-hi)}
+.nc-msg.warn{background:rgba(245,158,11,.12);color:var(--warn)}
+.nc-msg b{font-weight:800}
+.nc-sug{display:flex;gap:6px;flex-wrap:wrap}
+.nc-sug .chip{padding:5px 11px;font-size:12.5px}
+.pick-search{position:relative;margin-bottom:4px}
+.pick-search .input{width:100%;padding-left:36px}
+.pick-search svg{position:absolute;left:11px;top:50%;width:17px;height:17px;transform:translateY(-50%);color:var(--faint);pointer-events:none}
+.day-total{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:12px;background:var(--green-soft);border:1px solid var(--green-line);margin:6px 0 8px;font-size:13px;color:var(--muted)}
+.day-total .v{font-size:22px;font-weight:800;color:var(--green-hi);font-variant-numeric:tabular-nums}
+.day-total .sub{text-align:right}
+.t-pill{flex:none;padding:3px 10px;border-radius:999px;background:var(--green-soft);border:1px solid var(--green-line);color:var(--green-hi);font-weight:800;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.t-pill.none{background:transparent;border-color:var(--line);color:var(--faint);font-weight:600;font-size:12px}
 .cal-who{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:-2px 0 12px;padding-bottom:2px}
 .cal-who::-webkit-scrollbar{display:none}
 .cal-who[hidden]{display:none}
@@ -845,6 +867,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
         <div class="cal-who" id="cal-who" role="group" aria-label="누구의 달력을 볼지" hidden></div>
         <div class="cal-wrap">
           <div>
+            <div class="cal-sum" id="cal-sum" aria-live="polite"></div>
             <div class="cal-grid" id="cal-grid"></div>
             <div class="cal-legend" id="cal-legend"></div>
           </div>
@@ -1405,6 +1428,67 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
   function musclesFor(name, lib) { return (lib && lib.muscles) || tableMuscles(name); }
   function muscleText(m) { return m ? '주동 ' + m.p.join('·') + (m.s.length ? ' · 보조 ' + m.s.join('·') : '') : ''; }
   function partOfMuscles(m) { return m && m.p.length ? MUSCLE_PART[m.p[0]] : ''; }
+  // 운동 이름 확인: 직접 입력하는 이름이 기본 운동·내 운동에 이미 있는지, 비슷한 기본 운동이 있는지 입력하는 동안 보여 줌
+  var NAME_CHECK = { 'wo-name': { type: '#wo-type', part: '#wo-part' }, 'lib-name': { type: '#lib-type', part: '#lib-part', lib: true }, 'f-name': { radio: true, part: '#log-form [name="bodyPart"]' } };
+  var builtinNames = null;
+  function builtinList() {
+    if (builtinNames) return builtinNames;
+    builtinNames = [];
+    MUSCLE_DB.forEach(function (e) { builtinNames.push({ n: e[0], t: e[5] || 'strength', p: e[4] || MUSCLE_PART[splitM(e[2])[0]] || '', keys: [normName(e[0])].concat(e[1] ? e[1].split('|').map(normName) : []) }); });
+    EXTRA_NAMES['유산소'].forEach(function (n) { builtinNames.push({ n: n, t: 'cardio', p: '전신', keys: [normName(n)] }); });
+    EXTRA_NAMES['스트레칭'].forEach(function (n) { builtinNames.push({ n: n, t: 'stretching', p: '', keys: [normName(n)] }); });
+    return builtinNames;
+  }
+  function bigrams(t) { var a = []; for (var i = 0; i < t.length - 1; i++) a.push(t.substr(i, 2)); return a; }
+  function nameSim(a, b) {   // 같으면 1, 한쪽이 다른 쪽을 포함하면 0.8, 아니면 두 글자 묶음이 겹치는 정도(오타·띄어쓰기 차이)
+    if (a === b) return 1;
+    if (a.length >= 2 && b.length >= 2 && (a.indexOf(b) >= 0 || b.indexOf(a) >= 0)) return 0.8;
+    var x = bigrams(a), y = bigrams(b), n = x.length + y.length, m = 0;
+    if (!x.length || !y.length) return 0;
+    x.forEach(function (g) { var j = y.indexOf(g); if (j >= 0) { m++; y.splice(j, 1); } });
+    return 2 * m / n;
+  }
+  function nameCheck(v) {
+    var k = normName(v); if (k.length < 2) return null;
+    var exact = null, sims = [];
+    builtinList().forEach(function (b) {
+      var best = 0; b.keys.forEach(function (key) { if (key) best = Math.max(best, nameSim(k, key)); });
+      if (best === 1) { if (!exact) exact = b; } else if (best >= 0.5) sims.push({ b: b, sc: best });
+    });
+    sims.sort(function (a, b) { return b.sc - a.sc; });
+    return { exact: exact, sims: exact ? [] : sims.slice(0, 4).map(function (x) { return x.b; }) };
+  }
+  function nameCheckRender(id) {
+    var inp = document.getElementById(id), cfg = NAME_CHECK[id]; if (!inp || !cfg) return;
+    var box = inp.parentNode.querySelector('.name-check[data-for="' + id + '"]');
+    if (!box) { box = document.createElement('div'); box.className = 'name-check'; box.setAttribute('data-for', id); box.setAttribute('aria-live', 'polite'); inp.insertAdjacentElement('afterend', box); }
+    var v = cleanName(inp.value), k = normName(v), r = nameCheck(v), html = '';
+    var mine = k && typeof Lib === 'object' && Lib && Lib.items ? Lib.items.filter(function (it) { return normName(it.name) === k && !(cfg.lib && libEd && libEd.id === it.id); })[0] : null;
+    if (mine) html += cfg.lib ? '<div class="nc-msg warn">내 운동에 이미 <b>' + esc(mine.name) + '</b>이(가) 있습니다. 같은 이름으로는 저장할 수 없으니 기존 운동을 수정하세요.</div>'
+      : '<div class="nc-msg ok">' + ICONS.check.replace('<svg', '<svg style="width:14px;height:14px;vertical-align:-2px;margin-right:4px"') + '내 운동에 있는 <b>' + esc(mine.name) + '</b>입니다. 저장해 둔 세트·메모를 씁니다.</div>';
+    if (r && r.exact) {
+      html += '<div class="nc-msg ok">기본 운동 <b>' + esc(r.exact.n) + '</b>' + (normName(r.exact.n) !== k ? '(같은 운동의 다른 이름)' : '') + '에 있습니다. 근육·운동 방법·동작 그림이 자동으로 들어갑니다.</div>' +
+        (normName(r.exact.n) !== k ? '<div class="nc-sug"><button class="chip" type="button" data-nc="' + esc(id) + '" data-n="' + esc(r.exact.n) + '">"' + esc(r.exact.n) + '"(으)로 바꾸기</button></div>' : '');
+    } else if (r && r.sims.length) {
+      html += '<div class="nc-msg">기본 운동에 비슷한 운동이 있어요. 같은 운동이면 눌러서 그 이름으로 바꾸세요.</div><div class="nc-sug">' +
+        r.sims.map(function (b) { return '<button class="chip" type="button" data-nc="' + esc(id) + '" data-n="' + esc(b.n) + '">' + esc(b.n) + '</button>'; }).join('') + '</div>';
+    } else if (r && !mine) html += '<div class="nc-msg">기본 운동에 없는 새 운동입니다.</div>';
+    box.innerHTML = html;
+  }
+  // 추천 이름을 누르면: 이름과 종류·부위를 기본 운동 값으로 바꿈
+  function nameCheckPick(id, n) {
+    var inp = document.getElementById(id), cfg = NAME_CHECK[id], b = builtinList().filter(function (x) { return x.n === n; })[0];
+    if (!inp || !cfg || !b) return;
+    inp.value = b.n;
+    var fire = function (el) { if (el) el.dispatchEvent(new Event('change', { bubbles: true })); };
+    if (cfg.type) { var ts = $(cfg.type); if (ts) { ts.value = b.t; fire(ts); } }
+    if (cfg.radio) { var rd = $('#log-form input[name="type"][value="' + b.t + '"]'); if (rd) { rd.checked = true; fire(rd); } }
+    if (cfg.part && b.t === 'strength') { var ps = $(cfg.part); if (ps && b.p && [].some.call(ps.options, function (o) { return o.value === b.p; })) { ps.value = b.p; fire(ps); } }
+    inp.dispatchEvent(new Event('input', { bubbles: true })); fire(inp);
+    nameCheckRender(id); inp.focus();
+  }
+  document.addEventListener('input', function (e) { if (e.target && NAME_CHECK[e.target.id]) nameCheckRender(e.target.id); });
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-nc]'); if (b) nameCheckPick(b.getAttribute('data-nc'), b.getAttribute('data-n')); });
   var MAIN_PARTS = ['가슴', '등', '어깨', '팔', '하체', '코어'];
   var LIMITS = { weight: 500, reps: 1000, sets: 100, duration: 600, distance: 300 };
   var NUM_FIELDS = ['duration', 'weight', 'reps', 'sets', 'distance'];
@@ -1420,6 +1504,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     logo: svg('<path d="M3 12h3l3-7 4 14 3-7h5"/>', ' stroke-width="2.6"'),
     home: svg('<rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/>'),
     plus: svg('<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>'),
+    search: svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>'),
     list: svg('<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/>'),
     chart: svg('<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>'),
     strength: svg('<path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/>'),
@@ -1730,7 +1815,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     s.from = from;
     return s;
   }
-  function describeRecord(r) {
+  function describeRecord(r, noDur) {
     var parts = [];
     if (r.type === 'strength') {
       if (r.setLog) { var ds = describeSets(r.setLog); parts.push(ds + (ds.indexOf(', ') >= 0 ? ' (총 ' + r.setLog.length + '세트)' : (r.setLog.length === 1 ? ' × 1세트' : ''))); }
@@ -1738,7 +1823,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       else parts.push('맨몸 ' + r.reps + '회 × ' + r.sets + '세트');
     }
     if (r.type === 'cardio' && r.distance) parts.push(fmt(r.distance, 2) + 'km');
-    if (r.duration) parts.push(fmt(r.duration) + '분');
+    if (r.duration && !noDur) parts.push(fmt(r.duration) + '분');
     if (r.cond === 'pre') parts.push('선피로' + (r.preBy ? '(' + r.preBy.join('·') + ')' : ''));
     if (r.type === 'cardio' && r.distance && r.duration) parts.push(pace(r.duration, r.distance));
     return parts.join(' · ');
@@ -2095,6 +2180,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     }
     $('#cal-grid').innerHTML = html;
     var rest = passed - worked;
+    renderCalSum(fc, byDate);
     if (fc) {
       var who = '<span><b>' + esc(fc.nick) + '</b>님의 달력</span>';
       $('#cal-legend').innerHTML = fc.loading ? who + '<span class="faint">불러오는 중…</span>'
@@ -2109,6 +2195,23 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       : '<span class="faint">아직 오지 않은 달입니다.</span>';
     renderCalDay();
   }
+  // 분 → "1시간 20분"
+  function minText(m) { m = Math.round(m || 0); return m >= 60 ? Math.floor(m / 60) + '시간' + (m % 60 ? ' ' + (m % 60) + '분' : '') : m + '분'; }
+  function timePill(m) { return m ? '<span class="t-pill" title="운동 시간">' + esc(minText(m)) + '</span>' : '<span class="t-pill none">시간 없음</span>'; }
+  function dayTotalHtml(mins, missing, sub) {
+    return '<div class="day-total"><div><div style="font-weight:700">총 운동 시간</div><div class="v">' + (mins ? esc(minText(mins)) : '–') + '</div></div>' +
+      '<div class="sub">' + esc(sub) + (missing ? '<br><span class="faint">시간 없는 운동 ' + missing + '건 제외</span>' : '') + '</div></div>';
+  }
+  // 달력 위: 이 달 총 운동 시간·운동한 날·운동 수
+  function renderCalSum(fc, byDate) {
+    var box = $('#cal-sum'); if (!box) return;
+    if (fc && (fc.loading || fc.err || fc.hidden)) { box.hidden = true; return; }
+    var mins = 0, n = 0, missing = 0, days = Object.keys(byDate).length;
+    Object.keys(byDate).forEach(function (d) { byDate[d].forEach(function (r) { n++; if (r.duration) mins += r.duration; else missing++; }); });
+    box.hidden = false;
+    box.innerHTML = '<div class="k"><span>' + (+calMonth.slice(5, 7)) + '월 총 운동 시간' + (fc ? ' · ' + esc(fc.nick) : '') + '</span><span class="v">' + (mins ? esc(minText(mins)) : '0분') + '</span></div>' +
+      '<div class="sub"><span>운동한 날 <b>' + days + '</b>일</span><span>운동 <b>' + n + '</b>건</span>' + (missing ? '<span class="faint">시간 없는 운동 ' + missing + '건 제외</span>' : '') + '</div>';
+  }
   function calFocus(iso) { calSel = iso; calMonth = iso.slice(0, 7); }
   // 선택한 날짜의 운동·체성분 기록 (수정·삭제·추가는 여기서)
   function renderCalDay() {
@@ -2118,8 +2221,8 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     var html = '<div class="cal-day-h">' + esc(fullDate(calSel)) + '</div>';
     if (recs.length) {
       var s = summarize(recs);
-      html += '<div class="faint" style="font-size:13px;margin-bottom:4px">운동 ' + recs.length + '건' + (s.minutes ? ' · ' + fmt(s.minutes) + '분' : '') + (s.volume ? ' · 볼륨 ' + fmt(s.volume, 0) + 'kg' : '') + '</div><ul class="recent">' + recs.map(function (r) {
-        return '<li><span class="ico t-' + r.type + '">' + ICONS[r.type] + '</span><div class="meta"><div class="name">' + esc(r.name) + '</div><div class="detail">' + esc(describeRecord(r) || TYPES[r.type].label) + '</div>' + (r.memo ? '<div class="detail faint">' + esc(r.memo) + '</div>' : '') + '</div>' +
+      html += dayTotalHtml(s.minutes, s.missingDuration, '운동 ' + recs.length + '건' + (s.volume ? ' · 볼륨 ' + fmt(s.volume, 0) + 'kg' : '')) + '<ul class="recent">' + recs.map(function (r) {
+        return '<li><span class="ico t-' + r.type + '">' + ICONS[r.type] + '</span><div class="meta"><div class="name">' + esc(r.name) + '</div><div class="detail">' + esc(describeRecord(r, true) || TYPES[r.type].label) + '</div>' + (r.memo ? '<div class="detail faint">' + esc(r.memo) + '</div>' : '') + '</div>' + timePill(r.duration) +
           '<div class="acts"><button class="btn sm icon" type="button" data-edit="' + esc(r.id) + '" aria-label="' + esc(r.name) + ' 기록 수정">' + ICONS.edit + '</button><button class="btn sm icon danger" type="button" data-del="' + esc(r.id) + '" aria-label="' + esc(r.name) + ' 기록 삭제">' + ICONS.trash + '</button></div></li>';
       }).join('') + '</ul>';
     } else html += '<div class="chart-empty" style="min-height:80px">' + (fut ? '아직 오지 않은 날입니다.' : '운동 기록이 없는 날입니다.') + '</div>';
@@ -2216,12 +2319,9 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     else if (fc.hidden) html += '<div class="chart-empty" style="min-height:80px">' + esc(fc.nick) + '님이 달력을 비공개로 해 두었습니다.</div>';
     else if (recs.length) {
       var mins = round(recs.reduce(function (a, r) { return a + r.duration; }, 0), 1);
-      html += '<div class="faint" style="font-size:13px;margin-bottom:4px">운동 ' + recs.length + '건' + (mins ? ' · ' + fmt(mins) + '분' : '') + '</div><ul class="recent">' + recs.map(function (r) {
-        var det = [];
-        if (r.type === 'strength' && r.sets) det.push(r.sets + '세트'); else if (!r.duration) det.push(TYPES[r.type].label);
-        if (r.duration) det.push(fmt(r.duration) + '분');
+      html += dayTotalHtml(mins, recs.filter(function (r) { return !r.duration; }).length, '운동 ' + recs.length + '건') + '<ul class="recent">' + recs.map(function (r) {
         return '<li><span class="ico t-' + r.type + '">' + ICONS[r.type] + '</span><div class="meta"><div class="name">' + esc(r.name) + '</div><div class="detail">' +
-          esc(det.join(' · ')) + '</div></div></li>';
+          esc(r.type === 'strength' && r.sets ? r.sets + '세트' : TYPES[r.type].label) + '</div></div>' + timePill(r.duration) + '</li>';
       }).join('') + '</ul>';
     } else html += '<div class="chart-empty" style="min-height:80px">' + (fut ? '아직 오지 않은 날입니다.' : '운동 기록이 없는 날입니다.') + '</div>';
     box.innerHTML = html;
@@ -2448,6 +2548,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     $('#btn-save-text').textContent = '운동 기록 저장';
     showErrors({});
     applyTypeVisibility();
+    nameCheckRender('f-name');
   }
   function startEdit(id) {
     var r = Store.records.filter(function (x) { return x.id === id; })[0];
@@ -2465,7 +2566,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     form.memo.value = r.memo || '';
     $('#edit-flag').classList.add('on');
     $('#btn-save-text').textContent = '수정 내용 저장';
-    applyTypeVisibility();
+    applyTypeVisibility(); nameCheckRender('f-name');
     edFrom = null;
     if (location.hash === '#edit') renderEditView(); else location.hash = '#edit';
   }
@@ -4296,7 +4397,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     $('#lib-err').textContent = '';
     $('#lib-ai-out').innerHTML = '';
     $('#lib-delete').hidden = !it;
-    libApplyType(); libRenderPhoto(); libRenderMus();
+    libApplyType(); libRenderPhoto(); libRenderMus(); nameCheckRender('lib-name');
     $('#lib-editor').hidden = false;
     $('#lib-editor').scrollIntoView({ block: 'start', behavior: 'smooth' });
     if (!it) $('#lib-name').focus({ preventScroll: true });
@@ -4349,7 +4450,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       sets: libSets.sets, duration: $('#lib-duration').value, distance: $('#lib-distance').value,
       rest: $('#lib-rest').value, tmode: ($('input[name="lib-tmode"]:checked') || {}).value, target: (Math.max(0, Number($('#lib-tmin').value) || 0) * 60) + Math.min(59, Math.max(0, Number($('#lib-tsec').value) || 0)) };
     var res = validateLib(d);
-    var dup = Lib.items.some(function (x) { return x.name === res.item.name && x.id !== libEd.id; });
+    var dup = Lib.items.some(function (x) { return normName(x.name) === normName(res.item.name) && x.id !== libEd.id; });   // 띄어쓰기만 다른 이름도 같은 운동
     if (dup) res.errors.push('같은 이름의 운동이 이미 있습니다. 다른 이름을 쓰거나 기존 운동을 수정하세요.');
     if (res.errors.length) { $('#lib-err').textContent = res.errors.join('\n'); toast('입력값을 확인해 주세요.', 'error'); return; }
     var prev = Lib.items.slice(), now = Date.now(), it = res.item;
@@ -5211,7 +5312,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
   }
   // 운동 추가 창(아래에서 올라옴)
   var woSheet = false, woTarget = 'live';   // 'past'면 고른 운동이 지난 운동 추가 화면(#pw)으로 감
-  function openAddSheet(target) { woTarget = target === 'past' ? 'past' : 'live'; woSheet = true; renderAddSheet(); $('#add-sheet').hidden = false; setBackgroundInert(true); var b = $('#add-sheet [data-wo="part"]'); if (b) b.focus({ preventScroll: true }); }
+  function openAddSheet(target) { woTarget = target === 'past' ? 'past' : 'live'; woSheet = true; woQ = ''; renderAddSheet(); $('#add-sheet').hidden = false; setBackgroundInert(true); var b = $('#add-sheet [data-wo="part"]'); if (b) b.focus({ preventScroll: true }); }
   function closeAddSheet() { if (!woSheet) return; woSheet = false; $('#add-sheet').hidden = true; setBackgroundInert(false); var f = $(woTarget === 'past' ? '[data-pw="add"]' : '[data-wo="add-open"]'); if (f) f.focus({ preventScroll: true }); }
   function renderAddSheet() { if (!woSheet) return; var y = $('#add-sheet .sheet').scrollTop; $('#add-sheet-body').innerHTML = woAddHtml(); $('#add-sheet .sheet').scrollTop = y; }
   function checkSet(x, i) {
@@ -5589,7 +5690,32 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       '<button class="btn sm icon ghost" type="button" data-wo="del-ex" data-ex="' + id + '" aria-label="' + esc(x.name) + ' 삭제">' + ICONS.trash + '</button></div>' + guidePanel + body + memoBox + '</div>';
   }
   var PICK_PARTS = ['가슴', '등', '어깨', '팔', '하체', '코어', '전신', '유산소', '스트레칭'];
-  var woPart = null;
+  var woPart = null, woQ = '';
+  // 검색: 이름에 검색어가 들어간 운동(내 운동 → 최근 기록 → 기본 운동), 띄어쓰기·대소문자 무시
+  function pickSearch(q) {
+    var k = normName(q); if (!k) return [];
+    var seen = Object.create(null), out = [], s = woTarget === 'past' ? PW : WO.session;
+    if (s) s.ex.forEach(function (x) { seen[x.name] = 1; });
+    function push(name, type, part, lib, src) {
+      if (seen[name]) return;
+      var i = normName(name).indexOf(k); if (i < 0) return;
+      seen[name] = 1; out.push({ name: name, type: TYPES[type] ? type : 'other', part: part || '', lib: lib, src: src, rank: i === 0 ? 0 : 1 });
+    }
+    libSorted().forEach(function (it) { push(it.name, it.type, it.bodyPart, it, '내 운동'); });
+    sortRecords(Store.records).forEach(function (r) { push(r.name, r.type, r.bodyPart, null, '최근'); });
+    MUSCLE_DB.forEach(function (e) { push(e[0], e[5] || 'strength', e[4] || MUSCLE_PART[splitM(e[2])[0]], null, '기본'); });
+    (EXTRA_NAMES['유산소'] || []).forEach(function (n) { push(n, 'cardio', '전신', null, '기본'); });
+    (EXTRA_NAMES['스트레칭'] || []).forEach(function (n) { push(n, 'stretching', '', null, '기본'); });
+    out.sort(function (a, b) { return a.rank - b.rank; });   // 검색어로 시작하는 운동 먼저 (같으면 원래 순서)
+    return out.slice(0, 40);
+  }
+  function pickFoundHtml() {
+    var q = woQ.trim(); if (!q) return '';
+    var list = pickSearch(q);
+    return '<div class="pick-step"><span class="step-no">' + ICONS.search + '</span>검색 결과' + (list.length ? ' ' + list.length + (list.length >= 40 ? '+' : '') : '') + '</div>' +
+      (list.length ? '<div class="pick-list">' + list.map(pickRowHtml).join('') + '</div>'
+        : '<p class="faint" style="margin:0 0 8px;font-size:13.5px">"' + esc(q) + '"이(가) 들어간 운동이 없습니다.</p><button class="btn sm" type="button" data-wo="q-custom">' + ICONS.plus + '"' + esc(q.slice(0, 40)) + '" 직접 추가</button>');
+  }
   // 부위별 고를 수 있는 운동: 내 운동 → 최근 기록 → 기본 표 (오늘 추가한 운동은 뺌)
   function pickList(part) {
     var seen = Object.create(null), out = [], s = woTarget === 'past' ? PW : WO.session;
@@ -5806,13 +5932,15 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
   function woAddHtml() {
     var list = woPart ? pickList(woPart) : [];
     var rts = routinesSorted();
-    return eqHtml() + (rts.length ? '<div class="pick-step"><span class="step-no">' + ICONS.play + '</span>루틴 불러오기</div><div class="rt-chips">' + rts.map(function (r) { return '<button class="chip" type="button" data-wo="routine" data-rt="' + esc(r.id) + '">' + esc(r.name) + ' · ' + r.ex.length + '개</button>'; }).join('') + '</div>' : '') +
+    return '<div class="pick-search">' + ICONS.search + '<input class="input" type="search" id="pick-q" placeholder="운동 이름 검색 (예: 프레스, 컬, 러닝)" value="' + esc(woQ) + '" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="운동 이름 검색"></div>' +
+      '<div id="pick-found">' + pickFoundHtml() + '</div><div id="pick-browse"' + (woQ.trim() ? ' hidden' : '') + '>' +
+      eqHtml() + (rts.length ? '<div class="pick-step"><span class="step-no">' + ICONS.play + '</span>루틴 불러오기</div><div class="rt-chips">' + rts.map(function (r) { return '<button class="chip" type="button" data-wo="routine" data-rt="' + esc(r.id) + '">' + esc(r.name) + ' · ' + r.ex.length + '개</button>'; }).join('') + '</div>' : '') +
       '<div class="pick-step"><span class="step-no">1</span>부위</div><div class="chips" role="group" aria-label="부위 고르기">' +
       PICK_PARTS.map(function (p) { return '<button class="chip' + (woPart === p ? ' on' : '') + '" type="button" data-wo="part" data-part="' + esc(p) + '" aria-pressed="' + (woPart === p) + '">' + esc(p) + '</button>'; }).join('') + '</div>' +
       '<div class="pick-step"><span class="step-no">2</span>운동' + (woPart ? ' · ' + esc(woPart) : '') + '</div>' +
       (!woPart ? '<p class="faint" style="margin:0;font-size:13.5px">위에서 부위를 고르면 내 운동, 최근에 한 운동, 기본 운동이 나옵니다.</p>'
         : list.length ? '<div class="pick-list">' + list.map(pickRowHtml).join('') + '</div>' : '<p class="faint" style="margin:0;font-size:13.5px">이 부위에 고를 운동이 없습니다. 아래에서 직접 입력하세요.</p>') +
-      '<details class="pick-custom"><summary>목록에 없는 운동 직접 입력</summary>' +
+      '</div><details class="pick-custom"><summary>목록에 없는 운동 직접 입력</summary>' +
       '<form class="wo-add mt" id="wo-add" novalidate autocomplete="off">' +
       '<div class="field f-name"><label for="wo-name">운동명</label><input class="input" id="wo-name" maxlength="40" placeholder="예: 스쿼트" list="name-suggest"></div>' +
       '<div class="field"><label for="wo-type">종류</label><select class="input" id="wo-type">' + TYPE_KEYS.map(function (k) { return '<option value="' + k + '">' + esc(TYPES[k].short) + '</option>'; }).join('') + '</select></div>' +
@@ -5882,6 +6010,11 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       if (!pwAdd(b.getAttribute('data-name'), b.getAttribute('data-type'), b.getAttribute('data-part'), b.getAttribute('data-lib'))) return;
       toast('"' + b.getAttribute('data-name') + '"을(를) 추가했습니다.');
       closeAddSheet(); pwRender(); howtoOffer(b.getAttribute('data-name'), b.getAttribute('data-type')); return;
+    }
+    if (act === 'q-custom') {
+      var dt = $('#add-sheet .pick-custom'), nmIn = $('#wo-name');
+      if (dt && nmIn) { dt.open = true; nmIn.value = woQ.trim().slice(0, 40); onWoInput({ target: nmIn }); nmIn.focus(); dt.scrollIntoView({ block: 'nearest' }); }
+      return;
     }
     if (past && act === 'routine') { pwRoutine(b.getAttribute('data-rt')); closeAddSheet(); pwRender(); return; }
     switch (act) {
@@ -5987,6 +6120,12 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
   }
   function onWoInput(e) {
     var el = e.target;
+    if (el.id === 'pick-q') {
+      woQ = String(el.value || '').slice(0, 40);
+      $('#pick-found').innerHTML = pickFoundHtml();
+      $('#pick-browse').hidden = !!woQ.trim();
+      return;
+    }
     if (el.id === 'wo-name') {
       var nm = cleanName(el.value), last = Lib.byName(nm) || lastRecordOf(nm);
       if (last) { $('#wo-type').value = last.type; $('#wo-part').value = last.bodyPart || ''; }
