@@ -2137,7 +2137,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
   }
 
   /* ---------- 친구 (로그인한 사람끼리 친구 코드로 추가, 서로의 운동 달력 보기) ----------
-   * 친구에게는 표시 이름과 날짜별 운동 이름·종류·세트 수만 보임(중량·횟수·시간·메모·체성분·이메일은 안 보임)
+   * 친구에게는 표시 이름과 날짜별 운동 이름·종류·세트 수·운동 시간만 보임(중량·횟수·거리·메모·체성분·이메일은 안 보임)
    */
   var Friends = { data: null, at: 0, loading: null, err: '', cal: Object.create(null) };
   var calWho = '';   // 달력에서 보고 있는 사람: '' = 나, 아니면 친구 fid
@@ -2189,7 +2189,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       var y = +month.slice(0, 4), m = +month.slice(5, 7);
       friendApi('/friends/cal?fid=' + encodeURIComponent(fid) + '&from=' + month + '-01&to=' + month + '-' + pad(new Date(y, m, 0).getDate())).then(function (j) {
         c.busy = false; c.at = Date.now(); c.hidden = !!j.hidden;
-        c.items = (j.items || []).map(function (x) { return { date: x.d, name: x.n, type: TYPES[x.t] ? x.t : 'other', sets: x.s || 0 }; });
+        c.items = (j.items || []).map(function (x) { return { date: x.d, name: x.n, type: TYPES[x.t] ? x.t : 'other', sets: x.s || 0, duration: x.m > 0 ? x.m : 0 }; });
       }, function (e) {
         c.busy = false; c.at = Date.now(); c.err = friendErr(e);
         if (e && (e.code === 'not_friend' || e.code === 'no_friend')) friendsLoad(true);
@@ -2215,9 +2215,13 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     if (fc.loading) html += '<div class="chart-empty" style="min-height:80px">불러오는 중…</div>';
     else if (fc.hidden) html += '<div class="chart-empty" style="min-height:80px">' + esc(fc.nick) + '님이 달력을 비공개로 해 두었습니다.</div>';
     else if (recs.length) {
-      html += '<div class="faint" style="font-size:13px;margin-bottom:4px">운동 ' + recs.length + '건</div><ul class="recent">' + recs.map(function (r) {
+      var mins = round(recs.reduce(function (a, r) { return a + r.duration; }, 0), 1);
+      html += '<div class="faint" style="font-size:13px;margin-bottom:4px">운동 ' + recs.length + '건' + (mins ? ' · ' + fmt(mins) + '분' : '') + '</div><ul class="recent">' + recs.map(function (r) {
+        var det = [];
+        if (r.type === 'strength' && r.sets) det.push(r.sets + '세트'); else if (!r.duration) det.push(TYPES[r.type].label);
+        if (r.duration) det.push(fmt(r.duration) + '분');
         return '<li><span class="ico t-' + r.type + '">' + ICONS[r.type] + '</span><div class="meta"><div class="name">' + esc(r.name) + '</div><div class="detail">' +
-          esc(r.type === 'strength' && r.sets ? r.sets + '세트' : TYPES[r.type].label) + '</div></div></li>';
+          esc(det.join(' · ')) + '</div></div></li>';
       }).join('') + '</ul>';
     } else html += '<div class="chart-empty" style="min-height:80px">' + (fut ? '아직 오지 않은 날입니다.' : '운동 기록이 없는 날입니다.') + '</div>';
     box.innerHTML = html;
@@ -2248,7 +2252,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       '<form class="set-row2" id="fr-nick-form" novalidate><div><label for="fr-nick"><b>친구에게 보이는 이름</b></label><small>1~20자 · 이메일은 친구에게 보이지 않습니다</small></div>' +
         '<div class="fr-form"><input class="input" id="fr-nick" maxlength="20" value="' + esc(d.me.nick) + '" autocomplete="off"><button class="btn sm" type="submit">저장</button></div></form>' +
       '</div>' +
-      '<label class="toggle mt"><input type="checkbox" id="fr-share"' + (d.me.share ? ' checked' : '') + '><span>친구에게 내 운동 달력 보이기<small>친구에게는 날짜별 운동 이름과 세트 수만 보입니다. 중량·횟수·운동 시간·메모·체성분은 보이지 않습니다</small></span></label>' +
+      '<label class="toggle mt"><input type="checkbox" id="fr-share"' + (d.me.share ? ' checked' : '') + '><span>친구에게 내 운동 달력 보이기<small>친구에게는 날짜별 운동 이름, 세트 수, 운동 시간만 보입니다. 중량·횟수·거리·메모·체성분은 보이지 않습니다</small></span></label>' +
       '<form class="fr-form mt" id="fr-req-form" novalidate><input class="input" id="fr-code-in" maxlength="9" placeholder="친구 코드 (예: ABCD-2345)" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="친구 코드" value="' + esc(keepCode) + '"><button class="btn sm primary" type="submit">' + ICONS.plus + '친구 요청</button></form>';
     if (d.incoming.length) html += '<div class="fr-h">받은 요청 ' + d.incoming.length + '</div><ul class="fr-list">' + d.incoming.map(function (f) { return row(f, btn('accept', f.fid, '수락', 'primary') + btn('reject', f.fid, '거절')); }).join('') + '</ul>';
     html += '<div class="fr-h">친구 ' + d.friends.length + '</div>' + (d.friends.length ? '<ul class="fr-list">' + d.friends.map(function (f) {
