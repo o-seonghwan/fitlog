@@ -595,6 +595,23 @@ input[type="date"].input::-webkit-datetime-edit{padding:0}
 .cal-body .detail{font-size:13px;color:var(--muted)}
 .cal-day-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
 .cal-legend svg{width:14px;height:14px;color:var(--warn)}
+.cal-who{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:-2px 0 12px;padding-bottom:2px}
+.cal-who::-webkit-scrollbar{display:none}
+.cal-who[hidden]{display:none}
+.cal-who .chip{flex:none;max-width:160px;padding:6px 12px;font-size:13px;text-decoration:none}
+.cal-who .chip[aria-pressed="true"]{border-color:var(--green);color:var(--green-hi);background:var(--green-soft)}
+.cal-who .chip.add{display:inline-flex;align-items:center;gap:4px;color:var(--muted);border-style:dashed}
+.cal-who .chip.add svg{width:14px;height:14px}
+.fr-badge{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--green);color:#06130A;font-size:11.5px;font-weight:800;line-height:18px;text-align:center}
+.fr-code{font:800 20px/1.2 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.08em;color:var(--green-hi)}
+.fr-form{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.fr-form .input{flex:1 1 160px;min-width:0}
+.fr-list{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.fr-list li{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:12px;background:var(--surface-2)}
+.fr-list .nm{flex:1;min-width:0;font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fr-list .nm small{display:block;font-weight:500;font-size:12px;color:var(--faint)}
+.fr-list .acts{display:flex;gap:4px;flex:none}
+.fr-h{font-size:13px;font-weight:800;color:var(--muted);margin:16px 0 0}
 
 /* ---------- AI 기능 ---------- */
 .ai-form{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:10px;align-items:end}
@@ -825,6 +842,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
             <button class="btn sm ghost" type="button" data-cal="0">오늘</button>
           </div>
         </div>
+        <div class="cal-who" id="cal-who" role="group" aria-label="누구의 달력을 볼지" hidden></div>
         <div class="cal-wrap">
           <div>
             <div class="cal-grid" id="cal-grid"></div>
@@ -871,6 +889,10 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
           <div class="set-row2"><div><b>로그아웃</b><small>이 기기의 기록과 설정을 지우고 로그아웃합니다. 계정의 기록은 그대로 남습니다</small></div><button class="btn sm" type="button" id="acc-logout">로그아웃</button></div>
           <div class="set-row2"><div><b>계정 삭제</b><small>서버에 저장된 모든 기록과 계정 정보를 삭제합니다</small></div><button class="btn sm danger" type="button" id="acc-delete">계정·서버 데이터 삭제</button></div>
         </div>
+      </div>
+      <div class="card mt" id="friend-card" hidden>
+        <div class="card-h" style="flex-wrap:wrap"><h2>친구</h2><span class="hint">친구끼리 운동 달력 보기</span></div>
+        <div id="friend-body"></div>
       </div>
       <div class="card" id="acc-none" hidden><div class="card-h"><h2>계정</h2></div><p class="muted" style="margin:0;font-size:14px">파일로 연 앱은 로그인 없이 이 브라우저에만 저장합니다. 웹 주소(o-seonghwan.github.io/fitlog)에서 열면 Google 계정으로 로그인할 수 있습니다.</p></div>
       </div>
@@ -2041,6 +2063,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     $('#dash-kpis').hidden = false;
     renderCalendar();
     renderDashCharts();
+    if (friendsOn() && Friends.data) friendsLoad();   // 1분 넘게 지났으면 친구 목록 새로 받음
 
   }
 
@@ -2055,7 +2078,9 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     var sunFirst = Store.settings.weekStart === 'sun';
     var lead = sunFirst ? parseISO(first).getDay() : (parseISO(first).getDay() + 6) % 7;
     var byDate = Object.create(null);
-    Store.records.forEach(function (r) { if (r.date.slice(0, 7) === calMonth) (byDate[r.date] = byDate[r.date] || []).push(r); });
+    renderCalWho();
+    var fc = calWho ? friendCal(calWho, calMonth) : null;
+    (fc ? fc.recs : Store.records).forEach(function (r) { if (r.date.slice(0, 7) === calMonth) (byDate[r.date] = byDate[r.date] || []).push(r); });
     $('#cal-title').textContent = y + '년 ' + m + '월';
     var html = (sunFirst ? ['일', '월', '화', '수', '목', '금', '토'] : ['월', '화', '수', '목', '금', '토', '일']).map(function (w) { return '<span class="cal-wd">' + w + '</span>'; }).join('');
     for (var i = 0; i < lead; i++) html += '<span></span>';
@@ -2070,13 +2095,24 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     }
     $('#cal-grid').innerHTML = html;
     var rest = passed - worked;
-    $('#cal-legend').innerHTML = passed ? '<span><i class="lg on"></i>운동한 날 <b>' + worked + '</b>일</span><span><i class="lg"></i>쉰 날 <b>' + rest + '</b>일</span>' + (calMonth === today.slice(0, 7) && streak(Store.records) ? '<span>' + ICONS.fire + '연속 <b>' + streak(Store.records) + '</b>일</span>' : '') + '<span class="faint">' + (calMonth === today.slice(0, 7) ? '오늘까지' : '이 달') + ' 기준</span>'
+    if (fc) {
+      var who = '<span><b>' + esc(fc.nick) + '</b>님의 달력</span>';
+      $('#cal-legend').innerHTML = fc.loading ? who + '<span class="faint">불러오는 중…</span>'
+        : fc.err ? who + '<span class="faint">' + esc(fc.err) + '</span><button class="btn sm" type="button" data-cal-retry>다시 시도</button>'
+        : fc.hidden ? who + '<span class="faint">달력을 비공개로 해 두었습니다.</span>'
+        : passed ? who + '<span><i class="lg on"></i>운동한 날 <b>' + worked + '</b>일</span><span><i class="lg"></i>쉰 날 <b>' + rest + '</b>일</span>'
+        : who + '<span class="faint">아직 오지 않은 달입니다.</span>';
+      renderCalDay();
+      return;
+    }
+    $('#cal-legend').innerHTML = passed ?'<span><i class="lg on"></i>운동한 날 <b>' + worked + '</b>일</span><span><i class="lg"></i>쉰 날 <b>' + rest + '</b>일</span>' + (calMonth === today.slice(0, 7) && streak(Store.records) ? '<span>' + ICONS.fire + '연속 <b>' + streak(Store.records) + '</b>일</span>' : '') + '<span class="faint">' + (calMonth === today.slice(0, 7) ? '오늘까지' : '이 달') + ' 기준</span>'
       : '<span class="faint">아직 오지 않은 달입니다.</span>';
     renderCalDay();
   }
   function calFocus(iso) { calSel = iso; calMonth = iso.slice(0, 7); }
   // 선택한 날짜의 운동·체성분 기록 (수정·삭제·추가는 여기서)
   function renderCalDay() {
+    if (calWho) { renderFriendDay(); return; }
     var recs = sortRecords(Store.records.filter(function (r) { return r.date === calSel; })), box = $('#cal-day');
     var fut = calSel > todayISO(), bodyRec = Body.items.filter(function (x) { return x.date === calSel; })[0];
     var html = '<div class="cal-day-h">' + esc(fullDate(calSel)) + '</div>';
@@ -2098,6 +2134,187 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     var y = +calMonth.slice(0, 4), m = +calMonth.slice(5, 7) - 1 + n;
     var d = new Date(y, m, 1);
     calMonth = d.getFullYear() + '-' + pad(d.getMonth() + 1);
+  }
+
+  /* ---------- 친구 (로그인한 사람끼리 친구 코드로 추가, 서로의 운동 달력 보기) ----------
+   * 친구에게는 표시 이름과 날짜별 운동 이름·종류·세트 수만 보임(중량·횟수·시간·메모·체성분·이메일은 안 보임)
+   */
+  var Friends = { data: null, at: 0, loading: null, err: '', cal: Object.create(null) };
+  var calWho = '';   // 달력에서 보고 있는 사람: '' = 나, 아니면 친구 fid
+  function friendsOn() { return loginEnabled() && Auth.loggedIn(); }
+  function friendsReset() { Friends.data = null; Friends.at = 0; Friends.err = ''; Friends.cal = Object.create(null); calWho = ''; }
+  function fmtCode(c) { return c ? c.slice(0, 4) + '-' + c.slice(4) : ''; }
+  function friendByFid(fid) { var d = Friends.data; return d ? d.friends.filter(function (f) { return f.fid === fid; })[0] || null : null; }
+  function friendErr(e) {
+    var c = e && e.code;
+    return c === 'offline' ? '인터넷에 연결되어 있지 않습니다.' : c === 'no_code' ? '이 친구 코드를 찾지 못했습니다. 코드를 다시 확인하세요.'
+      : c === 'bad_code' ? '친구 코드는 8자리입니다(예: ABCD-2345).' : c === 'self' ? '내 친구 코드입니다. 친구의 코드를 넣어 주세요.'
+      : c === 'limit' ? '오늘은 친구 요청을 너무 많이 보냈습니다. 내일 다시 시도하세요.' : c === 'too_many' ? '친구는 50명까지 추가할 수 있습니다.'
+      : c === 'too_many_pending' ? '수락을 기다리는 요청이 너무 많습니다. 보낸 요청을 정리해 주세요.' : c === 'bad_nick' ? '표시 이름을 1~20자로 입력하세요.'
+      : c === 'not_friend' || c === 'no_friend' ? '더 이상 친구가 아닙니다.' : c === 'auth' ? '로그인이 만료되었습니다. 다시 로그인하세요.' : '서버에 연결하지 못했습니다. 잠시 후 다시 시도하세요.';
+  }
+  function friendApi(path, body) {
+    return api(path, body ? { body: body, timeout: 15000 } : { timeout: 15000 }).catch(function (e) {
+      if (e && e.status === 401) onAuthExpired();
+      throw e;
+    });
+  }
+  function friendsLoad(force) {
+    if (!friendsOn()) { Friends.data = null; return Promise.resolve(null); }
+    if (Friends.loading) return Friends.loading;
+    if (!force && Friends.data && Date.now() - Friends.at < 60000) return Promise.resolve(Friends.data);
+    Friends.loading = friendApi('/friends').then(function (j) {
+      Friends.loading = null; Friends.data = j; Friends.at = Date.now(); Friends.err = '';
+      if (calWho && !friendByFid(calWho)) calWho = '';
+      renderFriends(); return j;
+    }, function (e) {
+      Friends.loading = null; Friends.err = friendErr(e);
+      renderFriends(); return null;
+    });
+    if (!Friends.data) renderFriendCard();
+    return Friends.loading;
+  }
+  function renderFriends() {
+    if (currentView() === 'settings') renderFriendCard();
+    if (currentView() === 'dashboard') renderCalendar();
+  }
+  // 친구의 한 달 달력 (1분 동안 저장해 두고 다시 씀)
+  function friendCal(fid, month) {
+    var f = friendByFid(fid), key = fid + '|' + month, c = Friends.cal[key];
+    var out = { nick: f ? f.nick : '친구', recs: [], loading: false, err: '', hidden: false };
+    if (c && c.items) { out.recs = c.items; out.hidden = c.hidden; }
+    if (c && c.err) out.err = c.err;
+    if (!c || (!c.busy && Date.now() - c.at > 60000)) {
+      c = Friends.cal[key] = { at: Date.now(), busy: true, items: c && c.items, hidden: c && c.hidden, err: '' };
+      var y = +month.slice(0, 4), m = +month.slice(5, 7);
+      friendApi('/friends/cal?fid=' + encodeURIComponent(fid) + '&from=' + month + '-01&to=' + month + '-' + pad(new Date(y, m, 0).getDate())).then(function (j) {
+        c.busy = false; c.at = Date.now(); c.hidden = !!j.hidden;
+        c.items = (j.items || []).map(function (x) { return { date: x.d, name: x.n, type: TYPES[x.t] ? x.t : 'other', sets: x.s || 0 }; });
+      }, function (e) {
+        c.busy = false; c.at = Date.now(); c.err = friendErr(e);
+        if (e && (e.code === 'not_friend' || e.code === 'no_friend')) friendsLoad(true);
+      }).then(function () { if (calWho === fid && calMonth === month && currentView() === 'dashboard') renderCalendar(); });
+    }
+    out.loading = !!(c.busy && !c.items);
+    return out;
+  }
+  function renderCalWho() {
+    var box = $('#cal-who'); if (!box) return;
+    box.hidden = !friendsOn();
+    if (box.hidden) { calWho = ''; return; }
+    if (!Friends.data && !Friends.loading && !Friends.err) friendsLoad();
+    var d = Friends.data, fr = d ? d.friends : [], inc = d ? d.incoming.length : 0;
+    box.innerHTML = '<button type="button" class="chip" data-cal-who="" aria-pressed="' + (!calWho) + '">나</button>' +
+      fr.map(function (f) { return '<button type="button" class="chip" data-cal-who="' + esc(f.fid) + '" aria-pressed="' + (calWho === f.fid) + '">' + esc(f.nick) + '</button>'; }).join('') +
+      '<a class="chip add" href="#settings" data-set-go="account" data-fr-go>' + ICONS.plus + (fr.length ? '친구' : '친구 추가') + (inc ? ' <span class="fr-badge" aria-label="받은 요청 ' + inc + '개">' + inc + '</span>' : '') + '</a>';
+  }
+  function renderFriendDay() {
+    var box = $('#cal-day'), fc = friendCal(calWho, calMonth), fut = calSel > todayISO();
+    var recs = fc.recs.filter(function (r) { return r.date === calSel; });
+    var html = '<div class="cal-day-h">' + esc(fullDate(calSel)) + ' <span class="faint" style="font-weight:600">· ' + esc(fc.nick) + '</span></div>';
+    if (fc.loading) html += '<div class="chart-empty" style="min-height:80px">불러오는 중…</div>';
+    else if (fc.hidden) html += '<div class="chart-empty" style="min-height:80px">' + esc(fc.nick) + '님이 달력을 비공개로 해 두었습니다.</div>';
+    else if (recs.length) {
+      html += '<div class="faint" style="font-size:13px;margin-bottom:4px">운동 ' + recs.length + '건</div><ul class="recent">' + recs.map(function (r) {
+        return '<li><span class="ico t-' + r.type + '">' + ICONS[r.type] + '</span><div class="meta"><div class="name">' + esc(r.name) + '</div><div class="detail">' +
+          esc(r.type === 'strength' && r.sets ? r.sets + '세트' : TYPES[r.type].label) + '</div></div></li>';
+      }).join('') + '</ul>';
+    } else html += '<div class="chart-empty" style="min-height:80px">' + (fut ? '아직 오지 않은 날입니다.' : '운동 기록이 없는 날입니다.') + '</div>';
+    box.innerHTML = html;
+  }
+  // 설정 → 계정의 친구 카드
+  function renderFriendCard() {
+    var card = $('#friend-card'); if (!card) return;
+    card.hidden = !friendsOn();
+    if (card.hidden) return;
+    var box = $('#friend-body'), d = Friends.data;
+    // 동기화 표시가 바뀔 때마다 다시 그려 입력 중인 칸이 지워지지 않게, 친구 정보가 바뀐 경우에만 그림
+    var sig = Friends.at + '|' + Friends.err + '|' + (d ? 1 : 0);
+    if (box.getAttribute('data-sig') === sig && box.innerHTML) return;
+    box.setAttribute('data-sig', sig);
+    if (!d) {
+      box.innerHTML = Friends.err ? '<p class="faint" style="margin:0 0 8px;font-size:13.5px">' + esc(Friends.err) + '</p><button class="btn sm" type="button" data-fr="retry">다시 시도</button>'
+        : '<p class="faint" style="margin:0;font-size:13.5px">불러오는 중…</p>';
+      return;
+    }
+    var keepCode = $('#fr-code-in') ? $('#fr-code-in').value : '';
+    var row = function (f, acts, sub) {
+      return '<li><div class="nm">' + esc(f.nick) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div><div class="acts">' + acts + '</div></li>';
+    };
+    var btn = function (kind, fid, label, cls) { return '<button class="btn sm' + (cls ? ' ' + cls : '') + '" type="button" data-fr="' + kind + '" data-fid="' + esc(fid) + '">' + label + '</button>'; };
+    var html = '<div class="set-rows">' +
+      '<div class="set-row2"><div><b>내 친구 코드</b><small>이 코드를 친구에게 알려 주세요. 친구가 코드를 넣고 내가 수락하면 서로의 달력이 보입니다</small><div class="fr-code" style="margin-top:6px">' + esc(fmtCode(d.me.code)) + '</div></div>' +
+        '<div class="fr-form"><button class="btn sm primary" type="button" data-fr="copy">복사</button>' + (navigator.share ? '<button class="btn sm" type="button" data-fr="share">공유</button>' : '') + '<button class="btn sm ghost" type="button" data-fr="newcode">새 코드</button></div></div>' +
+      '<form class="set-row2" id="fr-nick-form" novalidate><div><label for="fr-nick"><b>친구에게 보이는 이름</b></label><small>1~20자 · 이메일은 친구에게 보이지 않습니다</small></div>' +
+        '<div class="fr-form"><input class="input" id="fr-nick" maxlength="20" value="' + esc(d.me.nick) + '" autocomplete="off"><button class="btn sm" type="submit">저장</button></div></form>' +
+      '</div>' +
+      '<label class="toggle mt"><input type="checkbox" id="fr-share"' + (d.me.share ? ' checked' : '') + '><span>친구에게 내 운동 달력 보이기<small>친구에게는 날짜별 운동 이름과 세트 수만 보입니다. 중량·횟수·운동 시간·메모·체성분은 보이지 않습니다</small></span></label>' +
+      '<form class="fr-form mt" id="fr-req-form" novalidate><input class="input" id="fr-code-in" maxlength="9" placeholder="친구 코드 (예: ABCD-2345)" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="친구 코드" value="' + esc(keepCode) + '"><button class="btn sm primary" type="submit">' + ICONS.plus + '친구 요청</button></form>';
+    if (d.incoming.length) html += '<div class="fr-h">받은 요청 ' + d.incoming.length + '</div><ul class="fr-list">' + d.incoming.map(function (f) { return row(f, btn('accept', f.fid, '수락', 'primary') + btn('reject', f.fid, '거절')); }).join('') + '</ul>';
+    html += '<div class="fr-h">친구 ' + d.friends.length + '</div>' + (d.friends.length ? '<ul class="fr-list">' + d.friends.map(function (f) {
+      return row(f, btn('view', f.fid, '달력 보기') + btn('remove', f.fid, '끊기', 'ghost'), f.share ? '' : '달력 비공개');
+    }).join('') + '</ul>' : '<p class="faint" style="margin:6px 0 0;font-size:13.5px">아직 친구가 없습니다. 친구의 코드를 넣어 요청을 보내 보세요.</p>');
+    if (d.outgoing.length) html += '<div class="fr-h">보낸 요청 ' + d.outgoing.length + '</div><ul class="fr-list">' + d.outgoing.map(function (f) { return row(f, btn('cancel', f.fid, '취소', 'ghost'), '수락 대기 중'); }).join('') + '</ul>';
+    box.innerHTML = html;
+  }
+  function friendDo(p, okMsg) {
+    return p.then(function (j) { if (okMsg) toast(okMsg); return friendsLoad(true).then(function () { return j; }); }, function (e) { toast(friendErr(e), 'error'); return null; });
+  }
+  function friendCopy() {
+    var t = fmtCode(Friends.data && Friends.data.me.code); if (!t) return;
+    var done = function () { toast('친구 코드 ' + t + '를 복사했습니다.'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function () { toast('복사하지 못했습니다. 코드를 직접 알려 주세요: ' + t, 'error'); });
+    else toast('내 친구 코드: ' + t);
+  }
+  function initFriends() {
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-fr]'); if (!b) return;
+      var k = b.getAttribute('data-fr'), fid = b.getAttribute('data-fid') || '', f = null, d = Friends.data;
+      if (d && fid) f = d.friends.concat(d.incoming, d.outgoing).filter(function (x) { return x.fid === fid; })[0] || null;
+      var nick = f ? f.nick : '친구';
+      if (k === 'retry') { Friends.err = ''; friendsLoad(true); return; }
+      if (k === 'copy') { friendCopy(); return; }
+      if (k === 'share') { navigator.share({ title: 'FitLog 친구 코드', text: 'FitLog 친구 코드: ' + fmtCode(d && d.me.code) + '\n설정 → 계정 → 친구에서 이 코드를 넣어 주세요.' }).catch(function () { /* 취소 */ }); return; }
+      if (k === 'newcode') {
+        modal('새 친구 코드를 만들까요?', '지금 코드로는 더 이상 친구 요청을 받을 수 없습니다. 이미 친구인 사람은 그대로 친구입니다.', [{ label: '취소', value: false }, { label: '새 코드 만들기', value: true, kind: 'primary' }])
+          .then(function (yes) { if (yes) friendDo(friendApi('/friends/me', { newCode: true }), '새 친구 코드를 만들었습니다.'); });
+        return;
+      }
+      if (k === 'accept') { friendDo(friendApi('/friends/accept', { fid: fid }), nick + '님과 친구가 되었습니다.'); return; }
+      if (k === 'reject' || k === 'cancel') { friendDo(friendApi('/friends/remove', { fid: fid }), k === 'reject' ? '요청을 거절했습니다.' : '요청을 취소했습니다.'); return; }
+      if (k === 'remove') {
+        modal(nick + '님과 친구를 끊을까요?', '서로의 달력이 더 이상 보이지 않습니다. 다시 친구가 되려면 친구 코드로 요청해야 합니다.', [{ label: '취소', value: false }, { label: '친구 끊기', value: true, kind: 'danger' }])
+          .then(function (yes) { if (yes) friendDo(friendApi('/friends/remove', { fid: fid }), '친구를 끊었습니다.'); });
+        return;
+      }
+      if (k === 'view') {
+        calWho = fid; calSel = todayISO(); calMonth = calSel.slice(0, 7);
+        location.hash = '#dashboard';
+        setTimeout(function () { var c = $('#cal-card'); if (c) c.scrollIntoView({ block: 'start' }); }, 60);
+      }
+    });
+    document.addEventListener('submit', function (e) {
+      if (e.target.id === 'fr-req-form') {
+        e.preventDefault();
+        var inp = $('#fr-code-in'), code = String(inp.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (code.length !== 8) { toast(friendErr({ code: 'bad_code' }), 'error'); inp.focus(); return; }
+        friendApi('/friends/request', { code: code }).then(function (j) {
+          inp.value = '';
+          toast(j.status === 'ok' ? j.nick + '님과 친구가 되었습니다.' : j.status === 'already' ? j.nick + '님과 이미 친구입니다.' : j.nick + '님에게 친구 요청을 보냈습니다. 수락하면 달력이 보입니다.');
+          friendsLoad(true);
+        }, function (err) { toast(friendErr(err), 'error'); });
+      } else if (e.target.id === 'fr-nick-form') {
+        e.preventDefault();
+        var nk = String($('#fr-nick').value || '').trim();
+        if (!nk) { toast(friendErr({ code: 'bad_nick' }), 'error'); return; }
+        friendDo(friendApi('/friends/me', { nick: nk }), '친구에게 보이는 이름을 저장했습니다.');
+      }
+    });
+    document.addEventListener('change', function (e) {
+      if (e.target.id !== 'fr-share') return;
+      var on = e.target.checked;
+      friendDo(friendApi('/friends/me', { share: on }), on ? '친구에게 내 달력을 보입니다.' : '친구에게 내 달력을 숨겼습니다.').then(function (j) { if (!j) e.target.checked = !on; });
+    });
   }
 
   // 차트만 다시 그림: 창 크기 변경 시 목표 입력칸을 건드리지 않음 (J2)
@@ -3487,7 +3704,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       ks.forEach(function (k) { window.localStorage.removeItem(k); });
     } catch (err) { /* 무시 */ }
     Store.corruptRaw = null; Store.notes = [];
-    libClose(); bodyReset(); resetForm(); applyTheme(); aiSumCache = Object.create(null);
+    libClose(); bodyReset(); resetForm(); applyTheme(); aiSumCache = Object.create(null); friendsReset();
   }
   function signOutLocal(msg) {
     wipeLocalData();
@@ -3509,7 +3726,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     });
   }
   function deleteAccount() {
-    modal('계정과 서버 데이터를 삭제할까요?', '계정(서버)에 저장된 운동 기록, 체성분 기록, 내 운동, 설정과 계정 정보가 모두 삭제되고 로그아웃됩니다. 이 기기의 기록도 지웁니다.\n되돌릴 수 없습니다. 필요하면 먼저 설정 → 데이터 관리에서 JSON 백업을 받아 두세요.', [
+    modal('계정과 서버 데이터를 삭제할까요?', '계정(서버)에 저장된 운동 기록, 체성분 기록, 내 운동, 설정, 친구 관계와 계정 정보가 모두 삭제되고 로그아웃됩니다. 이 기기의 기록도 지웁니다.\n되돌릴 수 없습니다. 필요하면 먼저 설정 → 데이터 관리에서 JSON 백업을 받아 두세요.', [
       { label: '취소', value: false }, { label: '계정 삭제', value: true, kind: 'danger' }
     ]).then(function (yes) {
       if (!yes) return;
@@ -3526,7 +3743,9 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     card.hidden = !on;
     $('#guest-card').hidden = !isGuest();
     $('#set-general').classList.toggle('mt', on || isGuest());
+    renderFriendCard();
     if (!on) return;
+    friendsLoad();
     $('#acc-email').textContent = Auth.email + (Auth.name ? ' (' + Auth.name + ')' : '');
     $('#acc-state').textContent = syncLabel();
     $('#acc-sub').textContent = '기록이 계정에 저장되어 휴대폰·PC에서 함께 쓸 수 있습니다' + (Sync.lastAt ? ' · 마지막 동기화 ' + toISO(new Date(Sync.lastAt)).slice(5).replace('-', '/') + ' ' + pad(new Date(Sync.lastAt).getHours()) + ':' + pad(new Date(Sync.lastAt).getMinutes()) : '');
@@ -6089,6 +6308,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     initSettings();
     initPwa();
     initAccount();
+    initFriends();
     woLoad();
     if (WO.session) {
       // 닫혀 있는 동안 1분 넘게 지난 휴식은 알림 없이 종료 처리
@@ -6128,6 +6348,9 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     if (noteTag) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (err) { /* 무시 */ } openFromNote(noteTag[1]); }
     window.addEventListener('pagehide', function () { if (WO.session) woSave(); });
     $('#cal-card').addEventListener('click', function (e) {
+      var w = e.target.closest('[data-cal-who]');
+      if (w) { calWho = w.getAttribute('data-cal-who') || ''; renderCalendar(); return; }
+      if (e.target.closest('[data-cal-retry]')) { Friends.cal = Object.create(null); renderCalendar(); return; }
       var b = e.target.closest('[data-cal]');
       if (b) { var n = Number(b.getAttribute('data-cal')); if (n) calShift(n); else { calMonth = todayISO().slice(0, 7); calSel = todayISO(); } renderCalendar(); return; }
       if (e.target.closest('[data-cal-add]')) { resetForm(); pwLoad(); PW.date = calSel; pwSave(); edTabCur = 'add'; location.hash = '#edit'; return; }
