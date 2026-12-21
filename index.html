@@ -281,6 +281,32 @@ input[type="date"].input::-webkit-datetime-edit{padding:0}
 .ex-memo textarea.input{min-height:56px;font-size:14px}
 .done-bg{position:fixed;inset:0;z-index:85;background:rgba(0,0,0,.66);display:flex;align-items:flex-start;justify-content:center;padding:24px 16px;overflow:auto;backdrop-filter:blur(4px)}
 .done-bg[hidden]{display:none}
+/* 처음 사용 안내 */
+.tour{max-width:480px}
+.tour-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.tour-ico{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--green-soft);color:var(--green-hi);flex:none}
+.tour-ico svg{width:24px;height:24px}
+.tour-skip{background:none;border:0;color:var(--muted);font:inherit;font-size:13.5px;cursor:pointer;padding:6px}
+.tour h2{font-size:21px;margin:0 0 6px;letter-spacing:-.3px}
+.tour .lead{margin:0 0 14px;color:var(--muted);font-size:14px;line-height:1.6}
+.tour ul.pts{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
+.tour ul.pts li{padding:10px 12px;border-radius:12px;background:var(--surface-2);font-size:14px;line-height:1.55}
+.tour ul.pts li b{color:var(--text)}
+.tour-dev{border:1px solid var(--line);border-radius:14px;margin-top:10px;overflow:hidden}
+.tour-dev summary{cursor:pointer;padding:11px 14px;font-weight:700;font-size:14.5px;list-style:none;display:flex;justify-content:space-between;gap:8px}
+.tour-dev summary::-webkit-details-marker{display:none}
+.tour-dev summary::after{content:"＋";color:var(--muted)}
+.tour-dev[open] summary::after{content:"－"}
+.tour-dev .now{font-size:11.5px;font-weight:800;color:var(--green-hi);background:var(--green-soft);border-radius:999px;padding:2px 8px;margin-left:6px}
+.tour-dev ol{margin:0;padding:0 16px 12px 34px;font-size:14px;line-height:1.65;color:var(--muted)}
+.tour-dev ol b{color:var(--text)}
+.tour-ok{padding:12px 14px;border-radius:12px;background:var(--green-soft);color:var(--green-hi);font-weight:700;font-size:14px}
+.tour-note{margin:10px 0 0;font-size:12.5px;color:var(--faint);line-height:1.55}
+.tour-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:18px}
+.tour-dots{display:flex;gap:6px}
+.tour-dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}
+.tour-dots i.on{background:var(--green);width:18px;border-radius:4px}
+.tour-btns{display:flex;gap:8px}
 .done{width:100%;max-width:460px;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:24px;box-shadow:0 24px 60px rgba(0,0,0,.5);animation:fade .2s ease;outline:none}
 .done-head{display:flex;align-items:center;gap:12px}
 .done-head .ok{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--green);color:#04170A}
@@ -928,6 +954,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
         <div class="card-h"><h2>일반</h2></div>
         <div class="set-rows">
           <div class="set-row2" id="set-install"></div>
+          <div class="set-row2"><div><b>사용 안내</b><small>처음 실행할 때 나온 기능 안내와 앱 아이콘 만드는 법을 다시 봅니다</small></div><button class="btn sm" type="button" id="tour-again">안내 다시 보기</button></div>
           <div class="set-row2"><div><b>시작 화면</b><small>앱을 열 때 처음 보여 줄 화면</small></div>
             <select class="input set-ctl" id="set-start"><option value="workout">운동하기</option><option value="dashboard">대시보드</option></select></div>
           <div class="set-row2"><div><b>한 주의 시작</b><small>주간 목표·달력·주별 통계에 함께 적용</small></div>
@@ -1285,6 +1312,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     <p class="gate-guest-warn">게스트 기록은 <b>이 기기·이 브라우저에만</b> 저장됩니다. 브라우저 데이터 삭제, 시크릿 창, 앱 삭제, iPhone Safari의 오래된 사이트 데이터 정리 등으로 <b>기록이 사라질 수 있고</b>, 다른 기기와 동기화되지 않습니다. 공용 AI도 쓸 수 없습니다(내 API 키는 가능). 게스트로 쓰다가 나중에 로그인하면 기록을 계정에 합칠 수 있습니다.</p>
   </div>
 </div>
+<div class="done-bg" id="tour-bg" hidden><div class="done tour" id="tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-title" tabindex="-1"></div></div>
 <div class="done-bg" id="done-bg" hidden><div class="done" id="done-card" role="dialog" aria-modal="true" aria-labelledby="done-title" tabindex="-1"></div></div>
 <div class="sheet-bg" id="hist-sheet" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="hist-sheet-t"><div class="sheet-h"><h2 id="hist-sheet-t">운동 기록</h2><button class="btn sm ghost" type="button" data-hist-close>닫기</button></div><div id="hist-sheet-body"></div></div></div>
 <div class="sheet-bg" id="add-sheet" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="add-sheet-t"><div class="sheet-h"><h2 id="add-sheet-t">운동 추가</h2><button class="btn sm ghost" type="button" data-sheet="close">닫기</button></div><div id="add-sheet-body"></div></div></div>
@@ -3829,7 +3857,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     $('#gate-guest').textContent = Guest.on ? '게스트로 계속 사용' : '로그인 없이 게스트로 사용';
     renderGateButton();
   }
-  function hideGate() { $('#login-gate').hidden = true; setBackgroundInert(false); }
+  function hideGate() { $('#login-gate').hidden = true; setBackgroundInert(false); setTimeout(maybeTour, 400); }
   function onGoogleCredential(resp) {
     $('#gate-err').textContent = '';
     gateMsg('<p class="faint">로그인하는 중…</p>');
@@ -5575,7 +5603,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
   }
   function closeDone() {
     if ($('#done-bg').hidden) return;
-    $('#done-bg').hidden = true; setBackgroundInert(false); doneSum = null;
+    $('#done-bg').hidden = true; setBackgroundInert(false); doneSum = null; setTimeout(maybeTour, 300);
     if (doneReturn && doneReturn.focus) try { doneReturn.focus({ preventScroll: true }); } catch (err) { /* 무시 */ }
   }
   function renderDone() {
@@ -6370,13 +6398,13 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     el.innerHTML = head + '</small></div>' + btn;
   }
   function initPwa() {
-    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvt = e; renderInstall(); });
+    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvt = e; renderInstall(); if (!$('#tour-bg').hidden && tourI === 0) renderTour(); });
     window.addEventListener('appinstalled', function () { installEvt = null; toast('FitLog를 앱으로 설치했습니다.'); renderInstall(); });
     document.addEventListener('click', function (e) {
       if (!e.target.closest('#install-btn') || !installEvt) return;
       var ev = installEvt; installEvt = null;
       ev.prompt();
-      if (ev.userChoice && ev.userChoice.then) ev.userChoice.then(function (c) { if (c && c.outcome !== 'accepted') installEvt = ev; renderInstall(); });
+      if (ev.userChoice && ev.userChoice.then) ev.userChoice.then(function (c) { if (c && c.outcome !== 'accepted') installEvt = ev; renderInstall(); if (!$('#tour-bg').hidden && tourI === 0) renderTour(); });
     });
     // 서비스 워커: https 또는 로컬 개발 주소에서만 (파일로 열면 쓰지 않음)
     var okHost = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
@@ -6510,6 +6538,86 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     $('#name-suggest').innerHTML = Object.keys(names).slice(0, 50).map(function (n) { return '<option value="' + esc(n) + '">'; }).join('');
   }
 
+
+  /* ---------- 처음 사용 안내 (기기마다 처음 한 번만 자동으로 띄움) ---------- */
+  var KEY_TOUR = 'fitlog.tour.v1', tourI = 0, tourReturn = null;
+  function devKind() {
+    if (isIOS()) return 'ios';
+    if (/android/i.test(navigator.userAgent)) return 'android';
+    return 'pc';
+  }
+  function tourInstallHtml() {
+    if (isStandalone()) return '<div class="tour-ok">' + ICONS.check.replace('<svg', '<svg style="width:16px;height:16px;vertical-align:-3px;margin-right:6px"') + '이미 앱으로 실행 중입니다. 이 단계는 넘어가도 됩니다.</div>';
+    var me = devKind();
+    var devs = [
+      { k: 'ios', t: 'iPhone · iPad', steps: ['<b>Safari</b>로 이 페이지를 엽니다 (다른 앱 안의 브라우저에서는 안 될 수 있어요).', '아래쪽(또는 위쪽)의 <b>공유 버튼</b>(네모에서 화살표가 나오는 모양)을 누릅니다.', '목록을 내려 <b>홈 화면에 추가</b>를 누릅니다.', '오른쪽 위 <b>추가</b>를 누르면 홈 화면에 FitLog 아이콘이 생깁니다.'] },
+      { k: 'android', t: 'Android 휴대폰', steps: ['<b>Chrome</b>에서 오른쪽 위 <b>⋮ 메뉴</b>를 누릅니다.', '<b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 누릅니다.', '<b>설치</b>를 누르면 홈 화면에 FitLog 아이콘이 생깁니다.', '삼성 인터넷은 아래쪽 <b>≡ 메뉴 → 현재 페이지 추가 → 홈 화면</b>입니다.'] },
+      { k: 'pc', t: 'PC (Windows · Mac)', steps: ['<b>Chrome · Edge</b>: 주소창 오른쪽의 <b>설치 아이콘</b>(모니터에 화살표 모양)을 누릅니다.', '아이콘이 없으면 Chrome은 <b>⋮ 메뉴 → 전송, 저장, 공유 → 페이지를 앱으로 설치</b>, Edge는 <b>… 메뉴 → 앱 → 이 사이트를 앱으로 설치</b>입니다.', '<b>설치</b>를 누르면 바탕화면·시작 메뉴(Mac은 응용 프로그램)에 아이콘이 생깁니다.', 'Mac <b>Safari</b>는 <b>파일 → Dock에 추가</b>를 누릅니다.'] }
+    ];
+    devs.sort(function (a, b) { return (b.k === me) - (a.k === me); });
+    return (installEvt ? '<button class="btn primary block" type="button" id="install-btn" style="margin-bottom:6px">' + ICONS.download + '지금 바로 설치</button>' : '') +
+      devs.map(function (d) {
+        return '<details class="tour-dev"' + (d.k === me ? ' open' : '') + '><summary><span>' + d.t + (d.k === me ? '<span class="now">지금 기기</span>' : '') + '</span></summary><ol>' +
+          d.steps.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol></details>';
+      }).join('') +
+      '<p class="tour-note">메뉴 이름은 브라우저 버전에 따라 조금 다를 수 있어요. 앱으로 설치하면 주소창 없이 전체 화면으로 열리고, 인터넷이 없어도 열립니다. iPhone은 홈 화면 앱과 Safari의 저장 공간이 따로라서, 게스트 기록은 로그인하거나 JSON 백업으로 옮겨야 합니다.</p>';
+  }
+  var TOUR = [
+    { ico: 'download', t: '먼저, 앱처럼 쓰기', lead: 'FitLog는 웹앱이라 설치 없이 쓸 수 있지만, 바탕화면·홈 화면에 아이콘을 만들면 앱처럼 바로 열 수 있어요.', html: tourInstallHtml },
+    { ico: 'timer', t: '운동하기', lead: '운동하는 동안 켜 두는 화면입니다.', pts: ['<b>운동 추가</b>에서 이름으로 검색하거나 부위·기구로 골라요. 목록에 없으면 직접 입력하면 기본 운동에 있는지 알려 줘요.', '<b>세트를 체크</b>하면 휴식 타이머가 자동으로 시작되고, 끝나면 진동·알림으로 알려 줘요.', '<b>종료</b>를 누르면 완료한 세트가 기록으로 저장되고, 같은 구성을 <b>루틴</b>으로 저장해 다음에 한 번에 불러올 수 있어요.'] },
+    { ico: 'calendar', t: '대시보드 · 운동 달력', lead: '이번 주와 이번 달을 한눈에 봅니다.', pts: ['이번 주 <b>운동 일수 · 시간 · 근력 볼륨 · 소모 칼로리</b>와 주간 목표 달성률을 보여 줘요.', '<b>달력</b>에서 날짜를 누르면 그날 운동과 시간을 보고 바로 고치거나 추가할 수 있어요.', '로그인하면 <b>친구 달력</b>으로 서로 어떤 운동을 했는지 볼 수 있어요(체중·칼로리는 보이지 않아요).'] },
+    { ico: 'scale', t: '체성분', lead: '몸 변화를 기록합니다.', pts: ['<b>체중 · 체지방률 · 골격근량 · 허리둘레</b>를 날짜별로 기록하고 그래프로 봐요.', '체중을 기록하면 유산소 운동의 <b>소모 칼로리</b>가 자동으로 추정돼요. 러닝머신·워치 숫자가 있으면 그 값을 넣어도 돼요.'] },
+    { ico: 'strength', t: '내 운동', lead: '자주 하는 운동을 내 방식대로 저장합니다.', pts: ['기본 세트·휴식 시간·메모·<b>기구 사진</b>을 저장해 두면 운동을 추가할 때 그대로 채워져요.', '기본 운동은 <b>운동 방법과 동작 그림</b>을 볼 수 있고, 운동마다 지난 기록과 최고 기록을 모아 봐요.'] },
+    { ico: 'chart', t: '분석', lead: '기간을 골라 기록을 돌아봅니다.', pts: ['운동 시간·볼륨 변화, <b>부위별 · 종류별 비율</b>, 직전 기간과의 비교를 보여 줘요.', '기록을 바탕으로 한 <b>피드백</b>(부위 편중, 목표 달성 등)을 알려 주고, 원하면 AI 요약도 켤 수 있어요.'] },
+    { ico: 'gear', t: '설정', lead: '마지막으로 알아 두면 좋은 것들이에요.', pts: ['<b>로그인</b>하면 휴대폰과 PC에서 기록이 함께 맞춰져요. 게스트 기록은 이 기기에만 있어요.', '<b>데이터</b>에서 JSON·CSV로 백업하고 복원할 수 있어요.', '휴식 알림·진동, 주간 목표, 화면 테마, AI 기능을 바꿀 수 있고, 이 안내는 <b>설정 → 일반 → 사용 안내</b>에서 다시 볼 수 있어요.'] }
+  ];
+  function renderTour() {
+    var t = TOUR[tourI], last = tourI === TOUR.length - 1;
+    $('#tour-card').innerHTML = '<div class="tour-top"><span class="tour-ico">' + ICONS[t.ico] + '</span><button class="tour-skip" type="button" data-tour="close">' + (last ? '닫기' : '건너뛰기') + '</button></div>' +
+      '<h2 id="tour-title">' + esc(t.t) + '</h2><p class="lead">' + esc(t.lead) + '</p>' +
+      (t.html ? t.html() : '<ul class="pts">' + t.pts.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>') +
+      '<div class="tour-foot"><div class="tour-dots" aria-label="' + (tourI + 1) + ' / ' + TOUR.length + '">' + TOUR.map(function (_, i) { return '<i' + (i === tourI ? ' class="on"' : '') + '></i>'; }).join('') + '</div>' +
+      '<div class="tour-btns">' + (tourI ? '<button class="btn" type="button" data-tour="prev">이전</button>' : '') +
+      '<button class="btn primary" type="button" data-tour="' + (last ? 'close' : 'next') + '">' + (last ? '시작하기' : '다음') + '</button></div></div>';
+  }
+  function openTour() {
+    tourI = 0; tourReturn = document.activeElement; renderTour();
+    $('#tour-bg').hidden = false; $('#tour-bg').scrollTop = 0; setBackgroundInert(true);
+    $('#tour-card').focus({ preventScroll: true });
+  }
+  function closeTour() {
+    if ($('#tour-bg').hidden) return;
+    $('#tour-bg').hidden = true; setBackgroundInert(false);
+    try { window.localStorage.setItem(KEY_TOUR, '1'); } catch (err) { /* 저장 못 하면 다음에 다시 뜸 */ }
+    if (tourReturn && tourReturn.focus) try { tourReturn.focus({ preventScroll: true }); } catch (err) { /* 무시 */ }
+  }
+  // 로그인 화면·운동 완료 창이 떠 있으면 기다렸다가, 닫힌 뒤 처음 한 번만 띄움
+  function maybeTour() {
+    var seen = true; try { seen = window.localStorage.getItem(KEY_TOUR) === '1'; } catch (err) { /* 저장소를 못 쓰면 띄우지 않음 */ }
+    if (seen || !$('#tour-bg').hidden || !$('#login-gate').hidden || !$('#done-bg').hidden || $('#modal-bg').classList.contains('on')) return;
+    openTour();
+  }
+  function initTour() {
+    $('#tour-bg').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-tour]'); if (!b) return;
+      var k = b.getAttribute('data-tour');
+      if (k === 'close') { closeTour(); return; }
+      tourI = Math.max(0, Math.min(TOUR.length - 1, tourI + (k === 'next' ? 1 : -1)));
+      renderTour(); $('#tour-bg').scrollTop = 0;
+      var nb = $('#tour-card .tour-btns [data-tour="' + k + '"]') || $('#tour-card .tour-btns .primary'); if (nb) nb.focus({ preventScroll: true });
+    });
+    document.addEventListener('keydown', function (e) {
+      if ($('#tour-bg').hidden) return;
+      if (e.key === 'Escape') { e.preventDefault(); closeTour(); }
+      else if (e.key === 'Tab') {   // 안내 안에서만 포커스 이동
+        var f = $all('#tour-card button, #tour-card summary'); if (!f.length) return;
+        if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+        else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+      }
+    });
+    $('#tour-again').addEventListener('click', openTour);
+    setTimeout(maybeTour, 500);
+  }
   function init() {
     // 아이콘 삽입
     $all('[data-icon]').forEach(function (el) { el.innerHTML = ICONS[el.getAttribute('data-icon')] || ''; });
@@ -6535,6 +6643,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     initPwa();
     initAccount();
     initFriends();
+    initTour();
     woLoad();
     if (WO.session) {
       // 닫혀 있는 동안 1분 넘게 지난 휴식은 알림 없이 종료 처리
