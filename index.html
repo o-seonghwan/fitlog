@@ -457,6 +457,7 @@ input[type="date"].input::-webkit-datetime-edit{padding:0}
 .toggle small{display:block;color:var(--faint);font-size:12px;font-weight:500;margin-top:2px}
 .toggle.off{opacity:.6;cursor:default}
 .rv-item{display:grid;grid-template-columns:minmax(0,1fr) 150px 150px;gap:12px;align-items:end;padding:14px 0;border-bottom:1px solid var(--line)}
+.rv-item > .field:nth-child(4){grid-column:2}
 .rv-item .name{font-weight:800}
 .rv-item .detail{font-size:13px;color:var(--muted)}
 #wo-review-err{white-space:pre-line}
@@ -807,6 +808,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
   .wo-sum .clock{font-size:38px}
   .rv-item{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   .rv-item > div:first-child{grid-column:1/-1}
+  .rv-item > .field:nth-child(4){grid-column:1}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -1211,6 +1213,11 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
               <label for="f-distance">이동 거리<span class="opt">선택</span></label>
               <div class="unit-wrap"><input class="input" type="number" inputmode="decimal" min="0" step="any" id="f-distance" name="distance" placeholder="0"><span class="unit">km</span></div>
               <div class="err" id="e-distance"></div>
+            </div>
+            <div class="field" data-show="cardio">
+              <label for="f-kcal">기기 칼로리<span class="opt">선택 · 러닝머신·워치 숫자, 비우면 자동 추정</span></label>
+              <div class="unit-wrap"><input class="input" type="number" inputmode="numeric" min="0" step="1" id="f-kcal" name="kcal" placeholder="자동"><span class="unit">kcal</span></div>
+              <div class="err" id="e-kcal"></div>
             </div>
             <div class="field full">
               <label for="f-memo">메모<span class="opt">선택 · 200자 이내 · 민감한 건강·개인정보는 적지 마세요</span></label>
@@ -1619,6 +1626,8 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     r.memo = typeof input.memo === 'string' ? input.memo.trim() : '';
     if (r.memo.length > 200) e.memo = '메모는 200자 이내로 입력하세요.';
     if (input.sample === true) r.sample = true;   // 가상 데이터 표시 (J9)
+    // 기기(러닝머신·워치 등)에 나온 칼로리: 유산소만, 선택. 있으면 추정값 대신 씀 (본인 화면에만 표시)
+    if (r.type === 'cardio') { var kc = toNum(input.kcal); if (kc != null) { if (!isFinite(kc) || kc < 1 || kc > 5000) e.kcal = '1~5000 사이 숫자로 입력하세요.'; else r.kcal = Math.round(kc); } }
 
     var allowed = r.type ? ALLOWED[r.type] : [];
     var required = r.type ? REQUIRED[r.type] : [];
@@ -1863,19 +1872,24 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     var b = before || after; return b ? b.weight : null;
   }
   function kcalOf(r) {
-    if (r.type !== 'cardio' || !r.duration) return null;
+    if (r.type !== 'cardio') return null;
+    if (r.kcal) return r.kcal;   // 기기 칼로리 우선
+    if (!r.duration) return null;
     var kg = weightAt(r.date); if (!kg) return null;
     return Math.round(cardioMet(r.name, r.duration, r.distance) * kg * r.duration / 60);
   }
-  // 여러 기록의 칼로리 합계: { kcal, n(계산된 유산소 수) }
+  // 여러 기록의 칼로리 합계: { kcal, n(칼로리 있는 유산소 수), dev(그중 기기 값 수) }
   function kcalSum(list) {
-    var out = { kcal: 0, n: 0 };
-    list.forEach(function (r) { var k = kcalOf(r); if (k != null) { out.kcal += k; out.n++; } });
+    var out = { kcal: 0, n: 0, dev: 0 };
+    list.forEach(function (r) { var k = kcalOf(r); if (k != null) { out.kcal += k; out.n++; if (r.kcal) out.dev++; } });
     return out;
   }
-  function kcalTxt(k) { return '약 ' + fmt(k, 0) + 'kcal'; }
+  function kcalTxt(k, exact) { return (exact ? '' : '약 ') + fmt(k, 0) + 'kcal'; }
+  function sumKcalTxt(ks) { return kcalTxt(ks.kcal, ks.dev === ks.n); }   // 모두 기기 값이면 '약'을 붙이지 않음
+  function recKcalTxt(r) { var k = kcalOf(r); return k == null ? '' : r.kcal ? kcalTxt(k, true) + '(기기)' : kcalTxt(k); }
+  function kcalFieldHtml(fid, attrs, val) { return '<div class="field"><label for="' + fid + '">기기 칼로리<span class="opt">선택</span></label><div class="unit-wrap"><input class="input" id="' + fid + '" type="number" inputmode="numeric" min="0" step="1" placeholder="자동" ' + attrs + ' value="' + esc(val == null ? '' : val) + '"><span class="unit">kcal</span></div></div>'; }
   // 기록 한 줄 설명 + (유산소면) 칼로리 — 본인 화면 표시에만 씀
-  function recDetail(r, noDur) { var d = describeRecord(r, noDur), k = kcalOf(r); return k == null ? d : (d ? d + ' · ' : '') + kcalTxt(k); }
+  function recDetail(r, noDur) { var d = describeRecord(r, noDur), k = recKcalTxt(r); return k ? (d ? d + ' · ' : '') + k : d; }
 
   /* =========================================================
    * 피드백 규칙 (SKILL.md 6절)
@@ -2178,11 +2192,13 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
   // 이번 주 유산소 칼로리 카드 (지난주와 비교) — 본인 화면 전용
   function kcalKpi(from, to) {
     var cur = kcalSum(inRange(Store.records, from, to)), prev = kcalSum(inRange(Store.records, addDays(from, -7), addDays(from, -1)));
-    if (!Body.items.some(function (b) { return b.weight != null; }))
+    if (!cur.n && !prev.n && !Body.items.some(function (b) { return b.weight != null; }))
       return { icon: 'fire', label: '이번 주 소모 칼로리', value: '–', unit: '', foot: '체성분에 체중을 기록하면 유산소 칼로리가 계산됩니다', link: true };
-    var foot = cur.n ? '유산소 ' + cur.n + '건 · 추정값' : '이번 주 유산소 기록 없음';
+    var foot = cur.n ? '유산소 ' + cur.n + '건 · ' + (cur.dev === cur.n ? '기기 값' : cur.dev ? '기기 ' + cur.dev + '건 + 추정' : '추정값') : '이번 주 유산소 기록 없음';
     if (prev.n || cur.n) { var d = cur.kcal - prev.kcal; foot += ' · 지난주 대비 ' + (d > 0 ? '+' : d < 0 ? '−' : '±') + fmt(Math.abs(d), 0); }
-    return { icon: 'fire', label: '이번 주 소모 칼로리', value: cur.n ? '약 ' + fmt(cur.kcal, 0) : '0', unit: 'kcal', foot: foot };
+    var miss = inRange(Store.records, from, to).filter(function (r) { return r.type === 'cardio' && r.duration && kcalOf(r) == null; }).length;
+    if (miss) foot += ' · 체중이 없어 ' + miss + '건 제외';
+    return { icon: 'fire', label: '이번 주 소모 칼로리', value: cur.n ? (cur.dev === cur.n ? '' : '약 ') + fmt(cur.kcal, 0) : '0', unit: 'kcal', foot: foot };
   }
   function renderDashboard() {
     var empty = Store.records.length === 0;
@@ -2264,7 +2280,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
   // 이 달 유산소 칼로리 (본인 달력에서만 — 친구 달력에는 표시하지 않음)
   function monthKcalHtml(byDate) {
     var all = []; Object.keys(byDate).forEach(function (d) { all = all.concat(byDate[d]); });
-    var ks = kcalSum(all); return ks.n ? '<span>유산소 <b>' + esc(kcalTxt(ks.kcal)) + '</b></span>' : '';
+    var ks = kcalSum(all); return ks.n ? '<span>유산소 <b>' + esc(sumKcalTxt(ks)) + '</b></span>' : '';
   }
   function renderCalSum(fc, byDate) {
     var box = $('#cal-sum'); if (!box) return;
@@ -2284,7 +2300,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     var html = '<div class="cal-day-h">' + esc(fullDate(calSel)) + '</div>';
     if (recs.length) {
       var s = summarize(recs), ks = kcalSum(recs);
-      html += dayTotalHtml(s.minutes, s.missingDuration, '운동 ' + recs.length + '건' + (s.volume ? ' · 볼륨 ' + fmt(s.volume, 0) + 'kg' : '') + (ks.n ? ' · 유산소 ' + kcalTxt(ks.kcal) : '')) + '<ul class="recent">' + recs.map(function (r) {
+      html += dayTotalHtml(s.minutes, s.missingDuration, '운동 ' + recs.length + '건' + (s.volume ? ' · 볼륨 ' + fmt(s.volume, 0) + 'kg' : '') + (ks.n ? ' · 유산소 ' + sumKcalTxt(ks) : '')) + '<ul class="recent">' + recs.map(function (r) {
         return '<li><span class="ico t-' + r.type + '">' + ICONS[r.type] + '</span><div class="meta"><div class="name">' + esc(r.name) + '</div><div class="detail">' + esc(recDetail(r, true) || TYPES[r.type].label) + '</div>' + (r.memo ? '<div class="detail faint">' + esc(r.memo) + '</div>' : '') + '</div>' + timePill(r.duration) +
           '<div class="acts"><button class="btn sm icon" type="button" data-edit="' + esc(r.id) + '" aria-label="' + esc(r.name) + ' 기록 수정">' + ICONS.edit + '</button><button class="btn sm icon danger" type="button" data-del="' + esc(r.id) + '" aria-label="' + esc(r.name) + ' 기록 삭제">' + ICONS.trash + '</button></div></li>';
       }).join('') + '</ul>';
@@ -2585,12 +2601,12 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       date: form.date.value, type: currentType(), name: form.name.value, bodyPart: form.bodyPart.value,
       memo: form.memo.value
     };
-    data.duration = form.duration.value; data.distance = form.distance.value;
+    data.duration = form.duration.value; data.distance = form.distance.value; data.kcal = form.kcal.value;
     data.setLog = formSets.sets.map(function (x) { return { w: x.w, r: x.r }; });
     return data;
   }
   function showErrors(errs) {
-    ['date', 'name', 'duration', 'sets', 'distance', 'memo'].forEach(function (f) {
+    ['date', 'name', 'duration', 'sets', 'distance', 'kcal', 'memo'].forEach(function (f) {
       var el = $('#e-' + f), input = form[f];
       el.textContent = errs[f] || '';
       if (input) {
@@ -2625,6 +2641,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     form.bodyPart.value = r.bodyPart || '';
     form.duration.value = r.duration == null ? '' : r.duration;
     form.distance.value = r.distance == null ? '' : r.distance;
+    form.kcal.value = r.kcal == null ? '' : r.kcal;
     if (r.type === 'strength') formSets.set(setsOf(r));
     form.memo.value = r.memo || '';
     $('#edit-flag').classList.add('on');
@@ -2797,7 +2814,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
         '<div class="ex-acts"><button class="btn sm grow" type="button" data-pw="add-set" data-ex="' + id + '">+ 세트</button>' + pwMoveHtml(x) + '</div>' +
         '<div class="pw-fields">' + minF(false) + '</div>';
     } else {
-      body = (PW.ex.length > 1 ? '<div class="ex-acts" style="justify-content:flex-end">' + pwMoveHtml(x) + '</div>' : '') + '<div class="pw-fields">' + minF(true) + (x.type === 'cardio' ? '<div class="field"><label for="pd-' + id + '">이동 거리<span class="opt">선택</span></label><div class="unit-wrap"><input class="input" id="pd-' + id + '" type="number" inputmode="decimal" min="0" step="any" placeholder="0" data-pw-in="dist" data-ex="' + id + '" value="' + esc(x.distance) + '"><span class="unit">km</span></div></div>' : '') + '</div>';
+      body = (PW.ex.length > 1 ? '<div class="ex-acts" style="justify-content:flex-end">' + pwMoveHtml(x) + '</div>' : '') + '<div class="pw-fields">' + minF(true) + (x.type === 'cardio' ? '<div class="field"><label for="pd-' + id + '">이동 거리<span class="opt">선택</span></label><div class="unit-wrap"><input class="input" id="pd-' + id + '" type="number" inputmode="decimal" min="0" step="any" placeholder="0" data-pw-in="dist" data-ex="' + id + '" value="' + esc(x.distance) + '"><span class="unit">km</span></div></div>' + kcalFieldHtml('pk-' + id, 'data-pw-in="kcal" data-ex="' + id + '"', x.kcal) : '') + '</div>';
     }
     var memo = '<div class="ex-memo"><label for="pm-' + id + '">메모<span class="opt">선택 · 이 기록에 저장 · 민감한 정보는 적지 마세요</span></label><textarea class="input" id="pm-' + id + '" maxlength="200" rows="2" placeholder="컨디션, 운동 느낌 등" data-pw-in="memo" data-ex="' + id + '">' + esc(x.memo) + '</textarea></div>';
     var noG = x.type === 'stretching', gx = noG ? null : exOf(x.name), gcu = !gx && !noG && (AI.ready('howto') || howtoMap()[howtoKey(x.name)]) ? customGid(x.name, x.type) : '', ggid = gx ? gx.id : gcu, gopen = ggid && woGuide[ggid];
@@ -2849,7 +2866,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
         if (!log.length) { errs.push(x.name + ' · 세트를 하나 이상 입력하세요.'); return; }
         input.setLog = log; input.muscles = x.muscles;
         var cc = pwCond(x); if (cc) { input.cond = cc.cond; input.preBy = cc.cond === 'pre' ? cc.hits.map(function (h) { return h.m; }) : null; }
-      } else if (x.type === 'cardio') input.distance = x.distance;
+      } else if (x.type === 'cardio') { input.distance = x.distance; input.kcal = x.kcal; }
       var res = validate(input);
       if (!res.ok) { var k = Object.keys(res.errors)[0]; errs.push(x.name + ' · ' + (FIELD_LABEL[k] || k) + ': ' + res.errors[k]); return; }
       var r = res.record; r.id = newId(); r.createdAt = now + recs.length; r.updatedAt = r.createdAt; recs.push(r);
@@ -2916,6 +2933,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       if (k === 'memo') x.memo = String(el.value).slice(0, 200);
       else if (k === 'min') x.minutes = String(el.value).slice(0, 10);
       else if (k === 'dist') x.distance = String(el.value).slice(0, 10);
+      else if (k === 'kcal') x.kcal = String(el.value).slice(0, 10);
       else if (k === 'w' || k === 'r') { var st = x.sets[Number(el.getAttribute('data-i'))]; if (st) st[k] = String(el.value).slice(0, 10); pwRefreshSums(x); }
       pwSaveSoon();
     });
@@ -4826,7 +4844,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
   var MAX_EX = 30, RING_C = 326.73;
   var WO = { prefs: { restSec: 90, autoRest: true, vibrate: true, sound: false, notify: false, wake: true }, session: null, review: false, failed: false };
   var woTimer = null, woRestTimeout = null, woRestSt = null, wakeLock = null, wakePending = false;
-  var FIELD_LABEL = { date: '날짜', type: '종류', name: '운동명', duration: '운동 시간', weight: '중량', reps: '반복 횟수', sets: '세트 수', distance: '거리', memo: '메모' };
+  var FIELD_LABEL = { date: '날짜', type: '종류', name: '운동명', duration: '운동 시간', weight: '중량', reps: '반복 횟수', sets: '세트 수', distance: '거리', kcal: '기기 칼로리', memo: '메모' };
 
   function clampRest(n) { n = Math.round(Number(n)); return isFinite(n) ? Math.min(600, Math.max(10, n)) : 90; }
   function safeId(v) { return typeof v === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(v) ? v : newId(); }
@@ -5456,7 +5474,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
           preBy: cc && cc.cond === 'pre' ? cc.hits.map(function (h) { return h.m; }) : null, muscles: x.muscles });
       } else {
         if (x.minutes === '' && !x.accMs) return;   // 시작하지 않은 운동은 저장하지 않음
-        add(x, { duration: x.minutes, distance: x.type === 'cardio' ? x.distance : null });
+        add(x, { duration: x.minutes, distance: x.type === 'cardio' ? x.distance : null, kcal: x.type === 'cardio' ? x.kcal : null });
       }
     });
     return { recs: recs, errs: errs };
@@ -5521,7 +5539,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     s.ex.forEach(function (x) {
       var cc = exCond(x, s);
       var pbx = x.type === 'strength' ? prevBest(x.name) : 0, swx = x.type === 'strength' ? sessionBest(x, null) : 0;
-      var it = { pr: pbx && swx > pbx ? { w: swx, prev: pbx } : null, name: x.name, type: x.type, part: x.bodyPart, min: toNum(x.minutes), sets: [], vol: 0, bw: 0, dist: toNum(x.distance), muscles: x.muscles, cond: cc ? cc.cond : null, preBy: cc && cc.cond === 'pre' ? cc.hits.map(function (h) { return h.m; }) : [] };
+      var it = { pr: pbx && swx > pbx ? { w: swx, prev: pbx } : null, name: x.name, type: x.type, part: x.bodyPart, min: toNum(x.minutes), sets: [], vol: 0, bw: 0, dist: toNum(x.distance), muscles: x.muscles, kcal: toNum(x.kcal), cond: cc ? cc.cond : null, preBy: cc && cc.cond === 'pre' ? cc.hits.map(function (h) { return h.m; }) : [] };
       if (x.type === 'strength') {
         x.sets.forEach(function (st) {
           if (!st.done) return;
@@ -5569,7 +5587,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     var list = m.items.map(function (i) {
       var sub = [];
       if (i.type === 'strength') { sub.push(setsText(i.sets)); if (i.cond === 'pre') sub.push('선피로' + (i.preBy.length ? '(' + i.preBy.join('·') + ')' : '')); }
-      else { sub.push(TYPES[i.type].short); if (i.dist) sub.push(fmt(i.dist, 2) + 'km'); var dk = kcalOf({ type: i.type, name: i.name, date: m.date, duration: i.min, distance: i.dist }); if (dk != null) sub.push(kcalTxt(dk)); }
+      else { sub.push(TYPES[i.type].short); if (i.dist) sub.push(fmt(i.dist, 2) + 'km'); var dr = { type: i.type, name: i.name, date: m.date, duration: i.min, distance: i.dist, kcal: i.kcal >= 1 && i.kcal <= 5000 ? Math.round(i.kcal) : null }; if (kcalOf(dr) != null) sub.push(recKcalTxt(dr)); }
       if (i.pr) sub.push('최고 중량 ' + fmt(i.pr.w) + 'kg');
       return '<div class="done-ex"><div class="r1"><b>' + esc(i.name) + '</b><span>' + (i.min ? fmt(i.min) + '분' : '–') + '</span></div><div class="r2">' + esc(sub.join(' · ')) + '</div></div>';
     }).join('');
@@ -6052,7 +6070,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       }
       var id = esc(x.id);
       var minField = '<div class="field"><label for="m-' + id + '">운동 시간<span class="opt">' + (x.type === 'strength' ? '선택 · 추정값' : '필수') + '</span></label><div class="unit-wrap"><input class="input" id="m-' + id + '" type="number" inputmode="decimal" min="0" step="any" placeholder="0" data-wo-in="min" data-ex="' + id + '" value="' + esc(x.minutes) + '"><span class="unit">분</span></div></div>';
-      var distField = x.type === 'cardio' ? '<div class="field"><label for="rd-' + id + '">이동 거리<span class="opt">선택</span></label><div class="unit-wrap"><input class="input" id="rd-' + id + '" type="number" inputmode="decimal" min="0" step="any" placeholder="0" data-wo-in="dist" data-ex="' + id + '" value="' + esc(x.distance) + '"><span class="unit">km</span></div></div>' : '<div></div>';
+      var distField = x.type === 'cardio' ? '<div class="field"><label for="rd-' + id + '">이동 거리<span class="opt">선택</span></label><div class="unit-wrap"><input class="input" id="rd-' + id + '" type="number" inputmode="decimal" min="0" step="any" placeholder="0" data-wo-in="dist" data-ex="' + id + '" value="' + esc(x.distance) + '"><span class="unit">km</span></div></div>' + kcalFieldHtml('rk-' + id, 'data-wo-in="kcal" data-ex="' + id + '"', x.kcal) : '<div></div>';
       return '<div class="rv-item"><div><div class="name">' + esc(x.name) + '</div><div class="detail">' + esc(info) + '</div></div>' + (skip ? '' : minField + distField) + '</div>';
     }).join('');
     return '<div class="card"><div class="card-h" style="flex-wrap:wrap"><h2>운동 마무리</h2><span class="hint">' + esc(fullDate(s.date)) + ' · 운동 시간 ' + clock(woElapsed(s, s.endedAt || Date.now())) + '</span></div>' +
@@ -6215,6 +6233,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
     if (k === 'w' || k === 'r') { var ii = Number(el.getAttribute('data-i')), st = x.sets[ii]; if (st) { st[k] = v; st['af' + k] = false; fillAfter(x, ii, k, el.closest('.card')); } }
     else if (k === 'xrest') { x.rest = el.value ? clampRest(el.value) : null; woSave(); rememberRest(x); if (!WO.session.rest) renderRest(); return; }
     else if (k === 'dist') x.distance = v;
+    else if (k === 'kcal') x.kcal = v;
     else if (k === 'min') { x.minutes = v; x.minAuto = false; }
     woSaveSoon();
   }
