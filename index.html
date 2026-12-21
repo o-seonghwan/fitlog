@@ -282,7 +282,10 @@ input[type="date"].input::-webkit-datetime-edit{padding:0}
 .done-bg{position:fixed;inset:0;z-index:85;background:rgba(0,0,0,.66);display:flex;align-items:flex-start;justify-content:center;padding:24px 16px;overflow:auto;backdrop-filter:blur(4px)}
 .done-bg[hidden]{display:none}
 /* 처음 사용 안내 */
-.tour{max-width:480px}
+#tour-bg{align-items:center}
+/* 장마다 크기가 바뀌지 않도록 가로·세로 고정, 내용만 안에서 스크롤 */
+.tour{max-width:480px;height:600px;height:min(600px,calc(100vh - 48px));height:min(600px,calc(100dvh - 48px));display:flex;flex-direction:column;padding:22px 22px 18px}
+.tour-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -6px;padding:0 6px}
 .tour-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
 .tour-ico{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--green-soft);color:var(--green-hi);flex:none}
 .tour-ico svg{width:24px;height:24px}
@@ -302,7 +305,8 @@ input[type="date"].input::-webkit-datetime-edit{padding:0}
 .tour-dev ol b{color:var(--text)}
 .tour-ok{padding:12px 14px;border-radius:12px;background:var(--green-soft);color:var(--green-hi);font-weight:700;font-size:14px}
 .tour-note{margin:10px 0 0;font-size:12.5px;color:var(--faint);line-height:1.55}
-.tour-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:18px}
+.tour-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line);flex:none}
+.tour-top{flex:none}
 .tour-dots{display:flex;gap:6px}
 .tour-dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}
 .tour-dots i.on{background:var(--green);width:18px;border-radius:4px}
@@ -6574,8 +6578,8 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
   function renderTour() {
     var t = TOUR[tourI], last = tourI === TOUR.length - 1;
     $('#tour-card').innerHTML = '<div class="tour-top"><span class="tour-ico">' + ICONS[t.ico] + '</span><button class="tour-skip" type="button" data-tour="close">' + (last ? '닫기' : '건너뛰기') + '</button></div>' +
-      '<h2 id="tour-title">' + esc(t.t) + '</h2><p class="lead">' + esc(t.lead) + '</p>' +
-      (t.html ? t.html() : '<ul class="pts">' + t.pts.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>') +
+      '<div class="tour-body"><h2 id="tour-title">' + esc(t.t) + '</h2><p class="lead">' + esc(t.lead) + '</p>' +
+      (t.html ? t.html() : '<ul class="pts">' + t.pts.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>') + '</div>' +
       '<div class="tour-foot"><div class="tour-dots" aria-label="' + (tourI + 1) + ' / ' + TOUR.length + '">' + TOUR.map(function (_, i) { return '<i' + (i === tourI ? ' class="on"' : '') + '></i>'; }).join('') + '</div>' +
       '<div class="tour-btns">' + (tourI ? '<button class="btn" type="button" data-tour="prev">이전</button>' : '') +
       '<button class="btn primary" type="button" data-tour="' + (last ? 'close' : 'next') + '">' + (last ? '시작하기' : '다음') + '</button></div></div>';
@@ -6603,7 +6607,7 @@ footer.foot{margin-top:28px;font-size:12.5px;color:var(--faint);text-align:cente
       var k = b.getAttribute('data-tour');
       if (k === 'close') { closeTour(); return; }
       tourI = Math.max(0, Math.min(TOUR.length - 1, tourI + (k === 'next' ? 1 : -1)));
-      renderTour(); $('#tour-bg').scrollTop = 0;
+      renderTour();
       var nb = $('#tour-card .tour-btns [data-tour="' + k + '"]') || $('#tour-card .tour-btns .primary'); if (nb) nb.focus({ preventScroll: true });
     });
     document.addEventListener('keydown', function (e) {
