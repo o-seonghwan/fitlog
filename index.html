@@ -613,9 +613,10 @@ input[type="date"].input::-webkit-datetime-edit{padding:0}
 .pick-search{position:relative;margin-bottom:4px}
 .pick-search .input{width:100%;padding-left:36px}
 .pick-search svg{position:absolute;left:11px;top:50%;width:17px;height:17px;transform:translateY(-50%);color:var(--faint);pointer-events:none}
-.day-total{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:12px;background:var(--green-soft);border:1px solid var(--green-line);margin:6px 0 8px;font-size:13px;color:var(--muted)}
-.day-total .v{font-size:22px;font-weight:800;color:var(--green-hi);font-variant-numeric:tabular-nums}
-.day-total .sub{text-align:right}
+.day-total{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:12px;background:var(--green-soft);border:1px solid var(--green-line);margin:6px 0 8px;font-size:13px;color:var(--muted)}
+.day-total > div:first-child{flex:none}
+.day-total .v{white-space:nowrap;font-size:22px;font-weight:800;color:var(--green-hi);font-variant-numeric:tabular-nums}
+.day-total .sub{text-align:right;flex:1 1 150px;min-width:0}
 .t-pill{flex:none;padding:3px 10px;border-radius:999px;background:var(--green-soft);border:1px solid var(--green-line);color:var(--green-hi);font-weight:800;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .t-pill.none{background:transparent;border-color:var(--line);color:var(--faint);font-weight:600;font-size:12px}
 .cal-who{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:-2px 0 12px;padding-bottom:2px}
